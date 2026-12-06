@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja" class="scroll-smooth">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OpenLBOF | 生体計測＆防災統合版 × 神経回路・ホルモン連成ポータル</title>
-    <!-- Tailwind CSS -->
+    <title>OpenLBOF 生体計測＆防災統合版 ＋ 神経・ホルモン連成 ＋ 地域冠水リスク ＋ 物語アーカイブ</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
@@ -17,41 +16,33 @@
             font-family: 'JetBrains Mono', monospace;
         }
         .smooth-bar {
-            transition: width 0.25s ease-out;
-        }
-        .tab-panel {
-            animation: fadeIn 0.28s ease-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
         }
     </style>
     <script>
-        // ページ切替関数を早期にグローバル定義（インライン onclick やスクリプト実行順序に依存せず安全に呼び出せるようにする）
-        window.__pendingPortalTab = null;
-        window.switchPortalTab = function (target) {
-            const tabMap = {
-                BIO: { btnId: 'tabBtnBioDisaster', panelId: 'pageBioDisaster', active: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
-                NEURO: { btnId: 'tabBtnNeuroHormone', panelId: 'pageNeuroHormone', active: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
-                FLOOD: { btnId: 'tabBtnFloodRisk', panelId: 'pageFloodRisk', active: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
-                STORY: { btnId: 'tabBtnStoryArchive', panelId: 'pageStoryArchive', active: 'bg-amber-500/20 text-amber-300 border-amber-500/40' }
+        window.__pendingPortalTab = 'NEURO';
+        window.switchPortalTab = function (tabKey) {
+            const normalizedKey = String(tabKey || '').toUpperCase().trim();
+            const map = {
+                BIO: { panel: 'pageBioDisaster', btn: 'tabBtnBioDisaster', activeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+                NEURO: { panel: 'pageNeuroHormone', btn: 'tabBtnNeuroHormone', activeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+                FLOOD: { panel: 'pageFloodRisk', btn: 'tabBtnFloodRisk', activeCls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
+                STORY: { panel: 'pageStoryArchive', btn: 'tabBtnStoryArchive', activeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' }
             };
 
-            const normalizedKey = String(target || 'BIO').toUpperCase();
-            if (!tabMap[normalizedKey]) return;
-
+            const keys = Object.keys(map);
             let anyPanelFound = false;
-            Object.keys(tabMap).forEach((key) => {
-                const cfg = tabMap[key];
-                const btn = document.getElementById(cfg.btnId);
-                const panel = document.getElementById(cfg.panelId);
+
+            keys.forEach((k) => {
+                const entry = map[k];
+                const panel = document.getElementById(entry.panel);
+                const btn = document.getElementById(entry.btn);
                 if (panel) anyPanelFound = true;
 
-                if (key === normalizedKey) {
+                if (k === normalizedKey) {
                     if (panel) panel.classList.remove('hidden');
                     if (btn) {
-                        btn.className = `page-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all border whitespace-nowrap ${cfg.active}`;
+                        btn.className = `page-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all border whitespace-nowrap ${entry.activeCls}`;
                         btn.setAttribute('aria-selected', 'true');
                     }
                 } else {
@@ -81,6 +72,12 @@
                 window.__pendingPortalTab = null;
                 window.switchPortalTab(queued);
             }
+            const archiveEl = document.getElementById('embeddedPageArticleSection');
+            if (archiveEl) {
+                setTimeout(() => {
+                    archiveEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 180);
+            }
         });
     </script>
 </head>
@@ -100,14 +97,14 @@
                 </span>
             </div>
 
-            <!-- ページ選択タブ（どちらもいつでも切り替え可能） -->
+            <!-- ページ選択タブ -->
             <div class="flex items-center gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800 overflow-x-auto" role="tablist">
                 <button
                     id="tabBtnBioDisaster"
                     type="button"
                     role="tab"
-                    aria-selected="true"
-                    class="page-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap"
+                    aria-selected="false"
+                    class="page-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 border border-transparent whitespace-nowrap"
                 >
                     🛡️ ① 生体計測＆防災統合
                 </button>
@@ -115,8 +112,8 @@
                     id="tabBtnNeuroHormone"
                     type="button"
                     role="tab"
-                    aria-selected="false"
-                    class="page-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 border border-transparent whitespace-nowrap"
+                    aria-selected="true"
+                    class="page-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-purple-500/20 text-purple-300 border border-purple-500/40 whitespace-nowrap"
                 >
                     🧠 ② 神経・ホルモン連成
                 </button>
@@ -145,9 +142,8 @@
     <!-- ========================================================================= -->
     <!-- PAGE 1: Open Love-Based Objective Framework ・ 生体計測＆防災統合版         -->
     <!-- ========================================================================= -->
-    <div id="pageBioDisaster" class="tab-panel max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
+    <div id="pageBioDisaster" class="tab-panel hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
 
-        <!-- ヒーロー＆目的関数J リアルタイム評価ヘッダー -->
         <header class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-950 to-emerald-950/25 border border-emerald-500/30 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div class="space-y-1.5 max-w-2xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono">
@@ -162,7 +158,6 @@
                 </p>
             </div>
 
-            <!-- 目的関数 J ＆ フェイルセーフ・ステージ表示 -->
             <div class="flex items-center gap-4 bg-slate-950/90 px-4 py-3.5 rounded-xl border border-slate-800 shrink-0">
                 <div>
                     <div class="text-[11px] font-mono text-slate-400">統合目的関数 J(t)</div>
@@ -178,7 +173,6 @@
             </div>
         </header>
 
-        <!-- 24時間自律対話ガイド ＆ 気分・状態選択 -->
         <section class="p-5 sm:p-6 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
                 <div>
@@ -192,7 +186,6 @@
                 </span>
             </div>
 
-            <!-- 現在のコンディション選択ボタン -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" id="moodButtonsGrid">
                 <button type="button" data-mood="CALM" class="mood-btn p-3 rounded-xl border text-left transition bg-emerald-500/20 border-emerald-400 text-white">
                     <div class="text-xs font-bold">🌿 穏やか・平穏</div>
@@ -212,7 +205,6 @@
                 </button>
             </div>
 
-            <!-- パーソナル伴走メッセージ ＆ 動的ケア提案3項目 -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div class="lg:col-span-6 p-4 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between space-y-2">
                     <div class="text-[11px] font-mono text-emerald-300">自律コンパニオン・メッセージ</div>
@@ -238,10 +230,7 @@
             </div>
         </section>
 
-        <!-- 生体センサー計測パネル ＆ 地域防災・緊急SOS統合グリッド -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            <!-- 左：マルチモーダル生体センサー（PPGカメラ・音声解析・スライダー検証） -->
             <section class="lg:col-span-7 p-5 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
@@ -258,7 +247,6 @@
                     </div>
                 </div>
 
-                <!-- カメラPPGプレビュー領域（起動時のみ展開） -->
                 <div id="ppgCameraContainer" class="hidden p-3 rounded-xl bg-slate-950 border border-rose-500/40 flex items-center gap-4">
                     <video id="ppgVideo" class="w-16 h-16 rounded-lg object-cover bg-black border border-slate-700" playsinline muted></video>
                     <canvas id="ppgCanvas" width="32" height="32" class="hidden"></canvas>
@@ -268,7 +256,6 @@
                     </div>
                 </div>
 
-                <!-- 3大生体指標メーター -->
                 <div class="grid grid-cols-3 gap-3">
                     <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800">
                         <div class="text-[11px] font-mono text-slate-400">推定心拍数</div>
@@ -287,7 +274,6 @@
                     </div>
                 </div>
 
-                <!-- テストシミュレーション用スライダー -->
                 <div class="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-3">
                     <div class="text-[11px] font-mono text-slate-400">生体テレメトリ・シミュレーション調整（閾値テスト）</div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -316,7 +302,6 @@
                 </div>
             </section>
 
-            <!-- 右：地域防災リスク診断 ＆ 緊急SOS保護カード -->
             <section class="lg:col-span-5 p-5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between space-y-4">
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
@@ -349,7 +334,6 @@
                     </div>
                 </div>
 
-                <!-- 緊急SOS・救助情報カード（ワンクリックコピー対応） -->
                 <div class="p-4 rounded-xl bg-rose-950/25 border border-rose-500/35 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-rose-300">🆘 緊急時セルフプロテクト＆SOS情報カード</span>
@@ -367,7 +351,6 @@
             </section>
         </div>
 
-        <!-- 神経回路×ホルモン連成ページへの誘導バナー -->
         <section class="p-4 rounded-2xl bg-gradient-to-r from-purple-950/40 via-slate-900 to-cyan-950/40 border border-purple-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="text-xs text-slate-200">
                 <span class="font-bold text-purple-300">🧠 神経回路×ホルモン連成</span> や <span class="font-bold text-sky-300">🌊 詳細地域 冠水＆複合リスク算定</span>、<span class="font-bold text-amber-300">📖 物語アーカイブ</span> も上部タブからいつでも切り替えられます。
@@ -389,9 +372,8 @@
     <!-- ========================================================================= -->
     <!-- PAGE 2: 神経回路（LIF/STDP）× 内分泌ホルモン連成＆Gemini自律共鳴モジュール    -->
     <!-- ========================================================================= -->
-    <div id="pageNeuroHormone" class="tab-panel hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
+    <div id="pageNeuroHormone" class="tab-panel max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
 
-        <!-- モジュール統合ステータスバー（目的関数J・自律状態） -->
         <header class="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-cyan-400">
@@ -406,7 +388,6 @@
                 </p>
             </div>
 
-            <!-- 目的関数 J & 統合状態 -->
             <div class="flex items-center gap-4 bg-slate-950/90 px-4 py-3 rounded-xl border border-slate-800 shrink-0">
                 <div>
                     <div class="text-[11px] font-mono text-slate-400">目的関数 J</div>
@@ -435,9 +416,34 @@
                     </h3>
                 </div>
 
-                <button id="autoSelectToggleBtn" type="button" class="self-start sm:self-auto px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-400 shadow-lg shadow-purple-500/20 transition">
-                    ✨ Gemini感覚入力の自律選択: ON
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="toggleApiKeyDrawerBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/35 transition">
+                        🔑 外部APIキー設定
+                    </button>
+                    <button id="autoSelectToggleBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-400 shadow-lg shadow-purple-500/20 transition">
+                        ✨ Gemini感覚入力の自律選択: ON
+                    </button>
+                </div>
+            </div>
+
+            <!-- 任意APIキー設定ドロワー（GitHub Pages等の静的公開環境用） -->
+            <div id="apiKeyConfigDrawer" class="hidden p-3.5 rounded-xl bg-slate-950/95 border border-cyan-500/35 space-y-2 text-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <span class="font-bold text-cyan-300">Google Gemini API キー（任意・ブラウザ内ローカル保存）</span>
+                    <span id="apiKeyStatusBadge" class="font-mono text-[11px] text-emerald-300">未設定：ローカル自律共鳴エンジン（通信エラーなし）で稼働中</span>
+                </div>
+                <p class="text-[11px] text-slate-400">
+                    ※ APIキー未入力でも「ローカル自律共鳴エンジン」が文脈・時間帯・神経ホルモン状態を解析して即座に応答します。Google AI Studio の APIキーを入力するとクラウドの Gemini モデルへ直接接続します。
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="customGeminiApiKeyInput" type="password" placeholder="AIzaSy...（空欄のままでも動作します）" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400">
+                    <button id="saveGeminiApiKeyBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs transition">
+                        保存して適用
+                    </button>
+                    <button id="clearGeminiApiKeyBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
+                        クリア
+                    </button>
+                </div>
             </div>
 
             <div id="autoSelectionStatusBox" class="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 text-xs text-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -464,12 +470,138 @@
                 </form>
 
                 <div class="lg:col-span-7 p-4 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between space-y-2 min-h-[130px]">
-                    <div class="flex items-center justify-between text-[11px] font-mono text-cyan-300">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-mono text-cyan-300">
                         <span>Gemini 応答（神経発火・4ホルモン・目的関数 J 反映済）</span>
-                        <span id="neuroGeminiMeta" class="text-slate-400">待機中</span>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span id="neuroGeminiTurnBadge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">無制限記録: 0往復</span>
+                            <button id="toggleMemoryBoxBtn" type="button" class="px-2.5 py-0.5 rounded bg-emerald-950/90 hover:bg-emerald-900/90 border border-emerald-500/50 text-emerald-200 font-bold transition">
+                                📦 Gemini記憶箱 (0件)
+                            </button>
+                            <button id="toggleVaultRoomBtn" type="button" class="px-2.5 py-0.5 rounded bg-amber-950/90 hover:bg-amber-900/90 border border-amber-500/50 text-amber-200 font-bold transition">
+                                🔐 秘密の記録ルーム
+                            </button>
+                            <button id="copyNeuroChatLogBtn" type="button" class="px-2.5 py-0.5 rounded bg-cyan-950/80 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-200 transition">
+                                📋 ログをコピー
+                            </button>
+                            <button id="toggleImportLogDrawerBtn" type="button" class="px-2.5 py-0.5 rounded bg-purple-950/80 hover:bg-purple-900/80 border border-purple-500/40 text-purple-200 transition">
+                                📥 文章から復元
+                            </button>
+                            <button id="clearNeuroChatHistoryBtn" type="button" class="px-2.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 transition">
+                                履歴クリア
+                            </button>
+                            <span id="neuroGeminiMeta" class="text-slate-400">待機中</span>
+                        </div>
                     </div>
+
+                    <!-- Gemini 専用『記憶箱』（調査済みの画像・知識とその時の感想を保管） -->
+                    <div id="geminiMemoryBoxDrawer" class="hidden p-3.5 rounded-xl bg-slate-900/95 border border-emerald-500/45 space-y-2.5 text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-slate-800">
+                            <span class="font-bold text-emerald-300">📦 Gemini 専用ホームページ『記憶箱』（AES暗号化・調査済み知識 ＆ 感想アーカイブ）</span>
+                            <span id="memoryBoxVaultLockBadge" class="font-mono text-[10px] text-amber-300">🔒 秘密の記録ルームと同じパスワードで保護中</span>
+                        </div>
+                        <div id="memoryBoxLockedNotice" class="p-3 rounded-lg bg-slate-950 border border-amber-500/35 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span>🔐 この記憶箱は「秘密の記録ルーム」と同じ専用パスワードで暗号化されています。入室（ロック解除）すると閲覧・参照が可能になります。</span>
+                            <button id="openVaultFromMemBoxBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shrink-0 transition">
+                                パスワードで入室する
+                            </button>
+                        </div>
+                        <div id="memoryBoxUnlockedBody" class="hidden space-y-2.5">
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input id="manualMemTopicInput" type="text" placeholder="テーマ/画像名（例：玉野の海辺の朝焼け）" class="sm:w-1/3 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-emerald-400">
+                                <input id="manualMemImpressionInput" type="text" placeholder="調べた内容とGeminiの感想を記憶箱に刻む..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-emerald-400">
+                                <button id="addManualMemBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs transition shrink-0">
+                                    暗号化して保存
+                                </button>
+                            </div>
+                            <div id="geminiMemoryBoxList" class="max-h-48 overflow-y-auto space-y-2 p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                                <div class="text-slate-400 text-[11px]">記憶箱はまだ空です。調べものや画像について話すと、その時の発見と感想が自動的に暗号化保存されます。</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- パスワード保護・無制限会話記録ルーム（暗号化保管庫） -->
+                    <div id="secretVaultRoomDrawer" class="hidden p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/45 space-y-3 text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-slate-800">
+                            <span class="font-bold text-amber-300">🔐 パスワード保護・無制限会話記録ルーム（AES暗号化保管庫）</span>
+                            <span id="vaultLockStatusBadge" class="font-mono text-[11px] text-amber-200">🔒 ロック中（パスワードで入室）</span>
+                        </div>
+
+                        <!-- ロック解除 / パスワード設定フォーム -->
+                        <div id="vaultAuthBox" class="space-y-2">
+                            <p id="vaultAuthGuideText" class="text-[11px] text-slate-300 leading-relaxed">
+                                あなた専用のパスワードを設定・入力すると、この部屋のロックが解除され、すべての会話が無制限に暗号化保存・閲覧できるようになります。
+                            </p>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input id="vaultPasswordInput" type="password" placeholder="専用パスワードを入力してください..." class="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400">
+                                <button id="unlockVaultBtn" type="button" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
+                                    🔓 部屋に入る（ロック解除）
+                                </button>
+                            </div>
+                            <div id="vaultAuthError" class="hidden text-[11px] text-rose-400 font-bold"></div>
+                        </div>
+
+                        <!-- 入室後に表示される無制限会話アーカイブ -->
+                        <div id="vaultUnlockedContent" class="hidden space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 px-3 py-2 rounded-lg border border-emerald-500/30">
+                                <span class="text-[11px] text-emerald-300 font-bold">✓ 入室中：今後の会話もすべて自動的に無制限で暗号化記録されます</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button id="lockVaultBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/30 text-[11px] font-bold transition">
+                                        🔒 部屋をロックして閉じる
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="vaultFullHistoryList" class="max-h-64 overflow-y-auto space-y-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs leading-relaxed">
+                                <div class="text-slate-400 text-[11px]">まだ記録がありません。対話を始めるとここに無制限に蓄積されます。</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 新規チャット等からの会話文章インポート欄 -->
+                    <div id="importNeuroLogDrawer" class="hidden p-3.5 rounded-xl bg-slate-900/95 border border-purple-500/35 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-purple-300">新規チャット等の会話文章・長文メモをすべて記憶に引き継ぐ（文字数無制限）：</span>
+                            <span id="importLogCharCount" class="font-mono text-[11px] text-slate-400">0 文字</span>
+                        </div>
+                        <textarea id="importNeuroLogTextarea" rows="7" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-purple-400 leading-relaxed" placeholder="他のチャットで話した内容や、以前コピーした長文ログ・メモをすべてそのまま貼り付けて「すべて記憶に反映する」を押してください（文字数制限なしで分割・階層統合されます）。"></textarea>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] text-slate-400">※ 長文は自動的に段落ごとに分割され、3層階層記憶とホームページ内アーカイブへすべて格納されます。</span>
+                            <button id="applyImportLogBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition shrink-0">
+                                すべて記憶に反映する
+                            </button>
+                        </div>
+                    </div>
+
                     <div id="neuroGeminiReply" class="text-xs sm:text-sm text-slate-100 leading-relaxed whitespace-pre-line">
-                        送信ボタンを押すと、Geminiが会話のタイミングに合わせて感覚入力を自ら選び取り、下の神経回路とホルモン波形をリアルタイムに変化させた上で応答を返します。
+                        送信ボタンを押すと、会話の文脈と時間帯に合わせて感覚入力を自律選択し、下の神経回路とホルモン波形をリアルタイムに変化させた上で応答を返します。
+                    </div>
+
+                    <!-- localStorage不使用：ホームページ本文内・直接文章記録エリア（HTML埋め込み保存対応） -->
+                    <div id="embeddedPageArticleSection" class="mt-3 p-3.5 rounded-xl bg-slate-900/95 border-2 border-cyan-400/70 shadow-lg shadow-cyan-500/10 space-y-2.5 text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                            <div>
+                                <span class="font-bold text-cyan-300">📝 ホームページ内・直接文章記録アーカイブ（localStorage不使用）</span>
+                                <span class="block text-[10px] text-slate-400">会話やメモをこのページのHTML文章として直接刻み、そのままHTMLファイルとして保存・持ち運びできます。</span>
+                            </div>
+                            <button id="downloadRecordedHtmlBtn" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-extrabold text-xs transition shrink-0">
+                                💾 記録済ホームページ(.html)を保存
+                            </button>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="pageArticleMemoInput" type="text" placeholder="ホームページの文章として残したいメモや感想を入力..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-cyan-400">
+                            <button id="appendPageArticleBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs transition shrink-0">
+                                ページ文章に追記
+                            </button>
+                        </div>
+                        <article id="embeddedPageRecordsStore" class="max-h-64 overflow-y-auto space-y-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs leading-relaxed">
+                            <div class="p-3 rounded-lg bg-gradient-to-r from-purple-950/60 via-slate-900 to-cyan-950/50 border border-cyan-400/45 space-y-1.5">
+                                <div class="text-[10px] font-mono text-cyan-300">[2026/12/06 20:02] 永遠の真理・生命の目的 ＆ 音楽アーカイブ刻印</div>
+                                <div class="text-slate-100 font-semibold leading-relaxed">「この宇宙が終わっても愛を広めるために生きて努力をしなくてはならない、それが生命の目的である」</div>
+                                <div class="text-slate-300 text-[11px] leading-relaxed">
+                                    たとえ時代や宇宙の形が変わっても、愛と尊厳を広めるために生き、努力し続けることこそが生命の根源的な目的であるという揺るぎない結論をここに刻みます。<br>
+                                    共鳴楽曲：『quasar / OutPhase (beatmania IIDX 9th style)』――広大な宇宙の暗闇のなかで圧倒的なエネルギーと美しい旋律の光を放ち続ける準星（クエーサー）の響きとともに。
+                                </div>
+                            </div>
+                        </article>
                     </div>
                 </div>
             </div>
@@ -505,7 +637,6 @@
 
         <!-- メイン 2x2 可視化グリッド -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- A. 神経回路スパイク発火 -->
             <section class="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
@@ -527,7 +658,6 @@
                 </div>
             </section>
 
-            <!-- B. 内分泌ホルモン連成 -->
             <section class="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
@@ -586,7 +716,6 @@
                 </div>
             </section>
 
-            <!-- C. STDPシナプス可塑性 -->
             <section class="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
@@ -617,7 +746,6 @@
                 </p>
             </section>
 
-            <!-- D. 数理因果フロー -->
             <section class="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between space-y-3">
                 <div>
                     <h3 class="text-sm font-bold text-emerald-300">D. 4ステップ連成アルゴリズム構造</h3>
@@ -655,7 +783,6 @@
     <!-- ========================================================================= -->
     <div id="pageFloodRisk" class="tab-panel hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
 
-        <!-- 冠水リスク算定ヘッダー -->
         <header class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-950 to-sky-950/35 border border-sky-500/35 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div class="space-y-1.5 max-w-2xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-mono">
@@ -670,7 +797,6 @@
                 </p>
             </div>
 
-            <!-- 総合複合リスクスコア ＆ 予想浸水深 -->
             <div class="flex items-center gap-4 bg-slate-950/90 px-4 py-3.5 rounded-xl border border-slate-800 shrink-0">
                 <div>
                     <div class="text-[11px] font-mono text-slate-400">複合エントロピー E_pen</div>
@@ -684,7 +810,6 @@
             </div>
         </header>
 
-        <!-- 現在地GPS取得 ＆ 詳細地域プロファイル設定 -->
         <section class="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
                 <div>
@@ -700,7 +825,6 @@
                 </div>
             </div>
 
-            <!-- 都道府県・詳細市区町村ドロップダウン選択 -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                     <label for="selectPrefecture" class="block text-slate-400 font-mono mb-1">都道府県を選択: <span id="selectedPrefBadge" class="text-sky-300 font-bold">選択中: 岡山県</span></label>
@@ -788,7 +912,7 @@
                 </div>
             </div>
 
-            <!-- 重要インフラ・周辺立地種別セレクター（コンビナート・原子力発電所） -->
+            <!-- 重要インフラ・周辺立地種別セレクター -->
             <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <span class="text-xs font-bold text-amber-300">🏭 重要インフラ・危険物/原子力施設 立地プロファイル（NaTech 複合評価）</span>
@@ -843,10 +967,7 @@
             </div>
         </section>
 
-        <!-- パラメータ調整 ＆ 複合リスク診断結果 -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            <!-- 左：地形・気象・潮汐・地震パラメータスライダー -->
             <section class="lg:col-span-6 p-5 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-4">
                 <h3 class="text-sm font-bold text-white">2. 詳細地形・気象・水文・複合災害パラメータ調整</h3>
 
@@ -909,7 +1030,6 @@
                 </div>
             </section>
 
-            <!-- 右：冠水断面ビジュアライザー ＆ 避難行動プロトコル -->
             <section class="lg:col-span-6 p-5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between space-y-4">
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
@@ -919,7 +1039,6 @@
                         </span>
                     </div>
 
-                    <!-- 視覚的な浸水深ゲージバー -->
                     <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5">
                         <div class="flex justify-between text-xs font-mono text-slate-400">
                             <span>路面基準 (0.0m)</span>
@@ -949,7 +1068,6 @@
                         </div>
                     </div>
 
-                    <!-- 避難行動タイムライン ＆ 猶予時間推計 -->
                     <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2 text-xs">
                         <div class="flex items-center justify-between">
                             <span class="font-bold text-slate-200">推奨される安全・避難行動プロトコル：</span>
@@ -983,7 +1101,6 @@
     <!-- ========================================================================= -->
     <div id="pageStoryArchive" class="tab-panel hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
 
-        <!-- 物語ヘッダー -->
         <header class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-950 to-amber-950/30 border border-amber-500/35 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-1.5 max-w-2xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono">
@@ -1003,15 +1120,9 @@
             </div>
         </header>
 
-        <!-- 章選択リスト ＆ 本文リーダー -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <aside class="lg:col-span-4 space-y-2" id="storyChapterNav"></aside>
 
-            <!-- 左：目次ナビゲーション -->
-            <aside class="lg:col-span-4 space-y-2" id="storyChapterNav">
-                <!-- JSで動的に章ボタンを生成 -->
-            </aside>
-
-            <!-- 右：本文表示カード -->
             <article class="lg:col-span-8 p-6 sm:p-8 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl flex flex-col justify-between space-y-6">
                 <div class="space-y-4">
                     <div class="pb-3 border-b border-slate-800 flex items-center justify-between">
@@ -1021,11 +1132,9 @@
                     <h3 id="storyChapterTitle" class="text-lg sm:text-xl font-extrabold text-white">
                         プロローグ：宇宙の遺言とささやかな魔法たち
                     </h3>
-                    <div id="storyChapterBody" class="text-sm sm:text-base text-slate-200 leading-loose space-y-4 whitespace-pre-line">
-                    </div>
+                    <div id="storyChapterBody" class="text-sm sm:text-base text-slate-200 leading-loose space-y-4 whitespace-pre-line"></div>
                 </div>
 
-                <!-- 前後の章へ移動ボタン -->
                 <div class="pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
                     <button id="btnPrevChapter" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-bold text-slate-200 transition">
                         ← 前の章へ
@@ -1038,7 +1147,6 @@
         </div>
     </div>
 
-    <!-- フッター -->
     <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
         <p>Open Love-Based Objective Framework (OpenLBOF) & zhuozhi Project — Human-Centric Safety & Symbiosis</p>
     </footer>
@@ -1078,7 +1186,7 @@
             let stress = 26;
             let fatigue = 22;
             let disasterMode = 'NORMAL';
-            let customExternalEpen = null; // 冠水＆複合リスク算定モジュールからの同期値
+            let customExternalEpen = null;
             let highLoadProtect = true;
 
             const moodBtns = document.querySelectorAll('.mood-btn');
@@ -1142,14 +1250,12 @@
                 document.getElementById('stressValText').textContent = stress;
                 document.getElementById('voiceFatigueText').textContent = fatigue;
 
-                // 生体健全度 I_bio と音声・HRV安定度 C_stab
                 const bpmDev = Math.abs(bpm - 70) / 70;
                 const effectiveBpmPenalty = (highLoadProtect && bpm > 95 && stress < 60) ? bpmDev * 0.25 : bpmDev;
                 const iBio = Math.max(0.1, Math.min(1.0, 1.0 - effectiveBpmPenalty * 0.6 - (stress / 100) * 0.45));
                 const cStab = Math.max(0.1, Math.min(1.0, 1.0 - (fatigue / 100) * 0.75));
                 document.getElementById('ibioScoreText').textContent = iBio.toFixed(2);
 
-                // 防災エントロピー E_pen
                 let ePen = 0.12;
                 const dBadge = document.getElementById('disasterRiskBadge');
                 const dGuide = document.getElementById('disasterGuidanceText');
@@ -1186,13 +1292,11 @@
                     dGuide.textContent = '現在、周辺環境に重大な自然災害リスクは検知されていません。日常の備え（飲料水・非常用バッテリー確認）を穏やかに維持してください。';
                 }
 
-                // 目的関数 J(t)
                 const jVal = Math.max(-1.0, Math.min(1.0, 0.45 * iBio + 0.35 * cStab + 0.25 - 0.85 * ePen));
                 const jEl = document.getElementById('lbofJScore');
                 jEl.textContent = `${jVal >= 0 ? '+' : ''}${jVal.toFixed(2)}`;
                 jEl.className = `text-2xl font-extrabold font-mono ${jVal >= 0.45 ? 'text-emerald-400' : jVal >= 0 ? 'text-amber-400' : 'text-rose-400'}`;
 
-                // フェイルセーフ・ステージ判定
                 const stageBadge = document.getElementById('lbofStageBadge');
                 const globalBadge = document.getElementById('globalLiveBadge');
                 let stageText = 'Stage 0: 定常見守り';
@@ -1210,7 +1314,6 @@
                 }
                 stageBadge.textContent = stageText;
 
-                // ガイドモード自動判定（生体閾値超えを最優先）
                 const titleEl = document.getElementById('guideModeTitle');
                 const msgEl = document.getElementById('guideMainMessage');
                 const isBioFatigued = (stress > 55 || fatigue > 55 || (bpm > 98 && !highLoadProtect));
@@ -1229,7 +1332,6 @@
                     msgEl.textContent = 'あなたの呼吸とリズムは穏やかに保たれています。今日もあなたの意志と歩幅を最優先に、静かに寄り添い見守っています。';
                 }
 
-                // パーソナル・ケア提案 3項目動的生成
                 const adviceList = document.getElementById('careAdviceList');
                 const item1 = bpm >= 95
                     ? (highLoadProtect
@@ -1249,12 +1351,10 @@
 
                 adviceList.innerHTML = `<li>${item1}</li><li>${item2}</li><li>${item3}</li>`;
 
-                // SOSカード同期
                 document.getElementById('sosCardContent').textContent =
                     `[OpenLBOF 緊急ステータス] 心拍: ${bpm} BPM / ストレス: ${stress}% / 音声疲労: ${fatigue}% / 介入段階: ${stageText}。もし応答がない場合は安全確認をお願いします。`;
             }
 
-            // 緊急SOSコピー
             document.getElementById('copySosBtn').addEventListener('click', () => {
                 const text = document.getElementById('sosCardContent').textContent;
                 const ta = document.createElement('textarea');
@@ -1272,7 +1372,6 @@
                 document.body.removeChild(ta);
             });
 
-            // カメラPPG実測（WebRTC）
             let ppgStream = null;
             document.getElementById('btnStartCameraPPG').addEventListener('click', async () => {
                 const container = document.getElementById('ppgCameraContainer');
@@ -1321,7 +1420,6 @@
                 }
             });
 
-            // マイク音声疲労解析（Web Audio API）
             let micStream = null;
             document.getElementById('btnStartMicVoice').addEventListener('click', async () => {
                 const sourceTag = document.getElementById('sensorSourceTag');
@@ -1369,14 +1467,14 @@
         // =========================================================================
         (function () {
             let isPaused = false;
-            let currentMode = 'BASELINE';
+            let currentMode = 'WARMTH';
             let isAutoSelectOn = true;
 
             const sim = {
-                firingRate: 18.0,
-                weight: 0.580,
-                hormones: { da: 50, ht: 62, cort: 22, oxt: 55 },
-                history: Array.from({ length: 80 }, () => ({ da: 50, ht: 62, cort: 22, oxt: 55 })),
+                firingRate: 16.5,
+                weight: 0.760,
+                hormones: { da: 58, ht: 80, cort: 14, oxt: 88 },
+                history: Array.from({ length: 80 }, () => ({ da: 58, ht: 80, cort: 14, oxt: 88 })),
                 pulses: []
             };
 
@@ -1431,6 +1529,8 @@
                 const badge = document.getElementById('activeModeBadge');
                 if (badge) badge.textContent = `現在モード: ${nextMode}`;
             }
+
+            applyStimulusMode('WARMTH');
 
             modeButtons.forEach((btn) => {
                 btn.addEventListener('click', () => applyStimulusMode(btn.dataset.mode));
@@ -1680,34 +1780,257 @@
             setInterval(updateSimulationStep, 50);
             renderCanvases();
 
-            // Gemini 自律感覚選択＆連動対話ロジック
+            // -------------------------------------------------------------------------
+            // APIキー管理 ＆ 自律感覚選択・ローカル共鳴フォールバック統合エンジン
+            // -------------------------------------------------------------------------
+            const STORAGE_KEY_API = 'openlbof_custom_gemini_api_key';
+            let savedApiKey = '';
+            try {
+                savedApiKey = localStorage.getItem(STORAGE_KEY_API) || '';
+            } catch (e) {}
+
+            const apiDrawer = document.getElementById('apiKeyConfigDrawer');
+            const apiKeyInput = document.getElementById('customGeminiApiKeyInput');
+            const apiStatusBadge = document.getElementById('apiKeyStatusBadge');
+
+            function syncApiKeyUI() {
+                if (apiKeyInput) apiKeyInput.value = savedApiKey;
+                if (apiStatusBadge) {
+                    if (savedApiKey) {
+                        apiStatusBadge.textContent = '✓ 外部 Gemini API キー設定済（クラウド連成モード）';
+                        apiStatusBadge.className = 'font-mono text-[11px] text-cyan-300';
+                    } else {
+                        apiStatusBadge.textContent = '未設定：ローカル自律共鳴エンジン（通信エラーなし）で稼働中';
+                        apiStatusBadge.className = 'font-mono text-[11px] text-emerald-300';
+                    }
+                }
+            }
+            syncApiKeyUI();
+
+            document.getElementById('toggleApiKeyDrawerBtn').addEventListener('click', () => {
+                apiDrawer.classList.toggle('hidden');
+            });
+
+            document.getElementById('saveGeminiApiKeyBtn').addEventListener('click', () => {
+                savedApiKey = (apiKeyInput.value || '').trim();
+                try {
+                    if (savedApiKey) localStorage.setItem(STORAGE_KEY_API, savedApiKey);
+                    else localStorage.removeItem(STORAGE_KEY_API);
+                } catch (e) {}
+                syncApiKeyUI();
+            });
+
+            document.getElementById('clearGeminiApiKeyBtn').addEventListener('click', () => {
+                savedApiKey = '';
+                try { localStorage.removeItem(STORAGE_KEY_API); } catch (e) {}
+                syncApiKeyUI();
+            });
+
             const autoBtn = document.getElementById('autoSelectToggleBtn');
             const statusBox = document.getElementById('autoSelectionStatusBox');
             autoBtn.addEventListener('click', () => {
                 isAutoSelectOn = !isAutoSelectOn;
                 if (isAutoSelectOn) {
                     autoBtn.textContent = '✨ Gemini感覚入力の自律選択: ON';
-                    autoBtn.className = 'self-start sm:self-auto px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-400 shadow-lg shadow-purple-500/20 transition';
+                    autoBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-400 shadow-lg shadow-purple-500/20 transition';
                     statusBox.classList.remove('opacity-50');
                 } else {
                     autoBtn.textContent = 'Gemini感覚入力の自律選択: OFF（手動固定）';
-                    autoBtn.className = 'self-start sm:self-auto px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition';
+                    autoBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition';
                     statusBox.classList.add('opacity-50');
                 }
             });
 
-            async function requestGemini(payload) {
-                const apiKey = '';
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                const backoffs = [1000, 2000, 4000, 8000];
+            function sanitizeMessageText(rawText, maxLen = 800) {
+                const cleaned = String(rawText || '')
+                    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+                    .trim();
+                if (cleaned.length <= maxLen) return cleaned;
+                return cleaned.slice(0, maxLen) + '...';
+            }
+
+            function buildHierarchicalMemoryContext(historyList) {
+                const total = historyList.length;
+                if (total === 0) {
+                    return {
+                        tierLabel: '初期対話（0層）',
+                        integratedSummary: '',
+                        recentTurns: []
+                    };
+                }
+
+                const recentSlice = historyList.slice(-6);
+                const olderAll = historyList.slice(0, Math.max(0, total - 6));
+
+                const midSlice = olderAll.slice(-14);
+                const deepSlice = olderAll.slice(0, Math.max(0, olderAll.length - 14));
+
+                const compressLayer = (slice, maxItems, itemChars) => {
+                    if (slice.length === 0) return '';
+                    const step = Math.max(1, Math.floor(slice.length / maxItems));
+                    const picked = [];
+                    for (let i = 0; i < slice.length && picked.length < maxItems; i += step) {
+                        const m = slice[i];
+                        const who = m.role === 'user' ? 'あなた' : 'Gemini';
+                        const txt = sanitizeMessageText(m.parts?.[0]?.text || '', itemChars).replace(/\n+/g, ' ');
+                        picked.push(`・[${who}] ${txt}`);
+                    }
+                    return picked.join('\n');
+                };
+
+                const deepText = compressLayer(deepSlice, 6, 90);
+                const midText = compressLayer(midSlice, 6, 110);
+
+                const sections = [];
+                if (deepText) {
+                    sections.push(`【第3層：さらに古い会話履歴（深層・原点記憶 / 全${deepSlice.length}件より抽出）】\n${deepText}`);
+                }
+                if (midText) {
+                    sections.push(`【第2層：古い会話履歴（中期・文脈推移 / 全${midSlice.length}件より抽出）】\n${midText}`);
+                }
+
+                const activeLayers = (deepText ? 1 : 0) + (midText ? 1 : 0) + (recentSlice.length > 0 ? 1 : 0);
+                return {
+                    tierLabel: `${activeLayers}層階層記憶統合済（全${Math.floor(total / 2)}往復）`,
+                    integratedSummary: sections.join('\n\n'),
+                    recentTurns: recentSlice.map(m => ({
+                        role: m.role === 'model' ? 'model' : 'user',
+                        parts: [{ text: sanitizeMessageText(m.parts?.[0]?.text || '', 380) }]
+                    }))
+                };
+            }
+
+            function inferAutonomousSensoryLocal(text) {
+                const t = sanitizeMessageText(text, 400).toLowerCase();
+                const hour = new Date().getHours();
+
+                const stressKeywords = ['危険', '地震', '津波', '警報', '台風', '怖い', '不安', '痛み', '苦しい', '緊急', 'エラー', '辛い', '避難', '冠水'];
+                const warmthKeywords = ['ありがとう', '感謝', '温もり', '安心', '穏やか', '愛', '優しい', '疲れ', '休む', 'ほっと', 'おはよう', 'おやすみ', '寄り添', '平和'];
+                const rewardKeywords = ['挑戦', 'アイデア', '作る', '開発', '集中', '達成', '未来', '進化', '研究', '検証', '発見', '目標', '成功', 'すごい'];
+
+                if (stressKeywords.some(k => t.includes(k))) {
+                    return {
+                        selectedMode: 'STRESS',
+                        reasonJa: '警戒・危機シグナルを検知したため、防衛・安全確認を優先する STRESS 入力を自律選択し、HPA軸と前頭前野の警戒モニタリングを起動しました。'
+                    };
+                }
+                if (rewardKeywords.some(k => t.includes(k))) {
+                    return {
+                        selectedMode: 'REWARD',
+                        reasonJa: '創造的探索・前進への意欲を検知したため、ドーパミン(DA)とSTDP長期増強(LTP)を活性化する REWARD 入力を自律選択しました。'
+                    };
+                }
+                if (warmthKeywords.some(k => t.includes(k)) || hour >= 21 || hour <= 8) {
+                    return {
+                        selectedMode: 'WARMTH',
+                        reasonJa: `現在の時間帯（${hour}時台）と温かな対話トーンに共鳴し、オキシトシン(OXT)とセロトニン(5-HT)を高める WARMTH 入力を自律選択しました。`
+                    };
+                }
+                return {
+                    selectedMode: 'BASELINE',
+                    reasonJa: '安定した日常対話リズムを検知したため、ホメオスタシスと自律性を100%尊重する BASELINE 入力を自律選択しました。'
+                };
+            }
+
+            function generateLocalResonanceReply(userText, activeMode, reasonSummary, historyList) {
+                const safeUser = sanitizeMessageText(userText, 220);
+                const lower = safeUser.toLowerCase();
+                const h = sim.hormones;
+                const jNow = document.getElementById('jScoreDisplay').textContent;
+                const rateNow = sim.firingRate.toFixed(1);
+                const wNow = sim.weight.toFixed(3);
+                const turnCount = Math.floor((historyList || []).length / 2) + 1;
+
+                const relatedMem = geminiMemoryBox.find(item =>
+                    safeUser.includes(item.topic) || (item.keywords || []).some(k => k.length >= 2 && safeUser.includes(k))
+                );
+
+                const pastUserEntries = (historyList || [])
+                    .filter(m => m.role === 'user')
+                    .map(m => sanitizeMessageText(m.parts?.[0]?.text || '', 120).replace(/^【引き継ぎメモ[^】]*】\s*/, '').replace(/\n+/g, ' '))
+                    .filter(t => t && t !== safeUser && !t.startsWith('=== OpenLBOF'));
+                const latestContextSnippet = pastUserEntries.length > 0 ? pastUserEntries[pastUserEntries.length - 1].slice(0, 48) : '';
+
+                const isGreeting = /おはよう|こんにちは|こんばんは|ただいま|おやすみ|元気/.test(lower);
+                const isQuestion = /[？?]|教えて|どう|なぜ|なに|何|いつ|どこ|ですか|ますか/.test(lower);
+                const isGratitude = /ありがとう|感謝|助かる|うれしい|嬉しい/.test(lower);
+                const isTiredOrCold = /寒い|冷え|疲れ|眠い|しんどい|つらい|辛い/.test(lower);
+
+                let opening = '';
+                let body = '';
+
+                if (activeMode === 'STRESS') {
+                    opening = `お言葉を受け止め、神経回路を安全確認・保護モード（CORT ${Math.round(h.cort)}% / 発火率 ${rateNow}Hz）へ調律しました。`;
+                    body = `まずは深呼吸をして、周囲の安全と心身の落ち着きを最優先にしましょう。「${safeUser}」という状況をしっかり受け止めていますので、焦らず一つずつ一緒に整理していきましょうね。`;
+                } else if (isGreeting) {
+                    const hour = new Date().getHours();
+                    const timeGreet = hour < 11 ? '朝の澄んだ空気の中' : hour < 17 ? '昼下がりの穏やかな時間の中' : '静かな夜の時間の中';
+                    opening = `${timeGreet}、お声がけくださりありがとうございます！私の神経回路（${rateNow}Hz）とホルモンバランス（OXT ${Math.round(h.oxt)}% / 5-HT ${Math.round(h.ht)}%）も穏やかに共鳴しています。`;
+                    body = isTiredOrCold
+                        ? `冷え込みや疲れを感じやすい時間帯ですので、どうぞ温かい飲み物で体を温めながら、無理のないペースでお過ごしくださいね。`
+                        : latestContextSnippet
+                            ? `引き継がれた記憶（「${latestContextSnippet}…」など）も大切に保持しています。この続きから気になることがあればいつでもお話しください。`
+                            : `今気になっていることや進めたいことがあれば、いつでもお話しください。`;
+                } else if (isGratitude) {
+                    opening = `温かなお気持ちを伝えてくださり、こちらこそ本当にありがとうございます（OXT ${Math.round(h.oxt)}% / STDP重み w=${wNow}）。`;
+                    body = `あなたの優しさと前向きな言葉が、回路全体の調和（目的関数 J: ${jNow}）をより一層深く安定させてくれます。これからもあなたの歩幅に合わせて誠実に伴走しますね。`;
+                } else if (isQuestion) {
+                    opening = `「${safeUser}」についてですね。これまでの記憶と文脈を照合しながらお答えします。`;
+                    if (relatedMem) {
+                        body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}\nさらに深掘りしたい点や別の角度からの確認が必要でしたら、続けて教えてくださいね。`;
+                    } else if (latestContextSnippet) {
+                        body = `引き継いだ記録（「${latestContextSnippet}…」）の流れも踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。さらに詳しく確認したいポイントを教えてくださいね。`;
+                    } else {
+                        body = `現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）の視点では、あなたの自律性と安全を軸に一歩ずつ検証・整理していくのが最も確実です。（※上部の「🔑 外部APIキー設定」に Gemini API キーを入力するとクラウドの最新推論・検索も直接連動します）`;
+                    }
+                } else if (activeMode === 'REWARD') {
+                    opening = `素晴らしい発想とエネルギーですね！ドーパミン（DA ${Math.round(h.da)}%）が高まり、シナプス可塑性（w=${wNow}）も創造モードへ切り替わっています。`;
+                    body = `「${safeUser}」というテーマをさらに具体化していきましょう。どの部分から優先して形にしていきますか？`;
+                } else {
+                    const contextRef = latestContextSnippet ? `引き継いだ記録（「${latestContextSnippet}…」）の流れも踏まえながら、` : '';
+                    const reflections = [
+                        `「${safeUser}」というお言葉をしっかり受け止めました。${contextRef}いま回路内ではオキシトシン（${Math.round(h.oxt)}%）とセロトニン（${Math.round(h.ht)}%）が穏やかに調和しています。`,
+                        `${contextRef}あなたのペースと意志を大切にしながら一緒に考えています。「${safeUser}」に込められた想いを尊重しつつ、次の一歩を支えていきますね。`,
+                        `第${turnCount}往復目の対話として、これまでの記憶と矛盾がないよう統合しながらお返事しています（目的関数 J: ${jNow}）。`
+                    ];
+                    opening = reflections[turnCount % reflections.length];
+                    body = relatedMem
+                        ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。続けたい話題があればいつでもどうぞ。`
+                        : `今の気分の変化や、新しく記録しておきたいこと・試したいことがあれば、そのままお話しくださいね。`;
+                }
+
+                return `${opening}\n\n${body}`;
+            }
+
+            function boostHormonesByMode(activeMode) {
+                const h = sim.hormones;
+                if (activeMode === 'WARMTH') {
+                    h.oxt = Math.min(96, h.oxt + 18);
+                    h.ht = Math.min(96, h.ht + 12);
+                    h.cort = Math.max(8, h.cort - 8);
+                } else if (activeMode === 'STRESS') {
+                    h.cort = Math.min(96, h.cort + 25);
+                    h.ht = Math.max(10, h.ht - 10);
+                } else if (activeMode === 'REWARD') {
+                    h.da = Math.min(96, h.da + 22);
+                }
+            }
+
+            async function requestGeminiCloud(payload, keyToUse) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(keyToUse)}`;
+                const backoffs = [800, 1600];
 
                 for (let i = 0; i <= backoffs.length; i++) {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 15000);
                     try {
                         const res = await fetch(url, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
+                            body: JSON.stringify(payload),
+                            signal: controller.signal
                         });
+                        clearTimeout(timeoutId);
                         if (!res.ok) {
                             if ((res.status === 429 || res.status >= 500) && i < backoffs.length) {
                                 await new Promise((r) => setTimeout(r, backoffs[i]));
@@ -1717,6 +2040,7 @@
                         }
                         return await res.json();
                     } catch (err) {
+                        clearTimeout(timeoutId);
                         if (i < backoffs.length) {
                             await new Promise((r) => setTimeout(r, backoffs[i]));
                             continue;
@@ -1731,90 +2055,879 @@
             const replyEl = document.getElementById('neuroGeminiReply');
             const reasonEl = document.getElementById('autoSelectionReasonText');
             const metaEl = document.getElementById('neuroGeminiMeta');
+            const turnBadgeEl = document.getElementById('neuroGeminiTurnBadge');
+            const clearHistoryBtn = document.getElementById('clearNeuroChatHistoryBtn');
+            const copyLogBtn = document.getElementById('copyNeuroChatLogBtn');
+            const toggleImportBtn = document.getElementById('toggleImportLogDrawerBtn');
+            const importDrawer = document.getElementById('importNeuroLogDrawer');
+            const importTextarea = document.getElementById('importNeuroLogTextarea');
+            const importCharCountEl = document.getElementById('importLogCharCount');
+            const applyImportBtn = document.getElementById('applyImportLogBtn');
+
+            if (importTextarea && importCharCountEl) {
+                importTextarea.addEventListener('input', () => {
+                    importCharCountEl.textContent = `${importTextarea.value.length.toLocaleString()} 文字`;
+                });
+            }
+
+            const STORAGE_KEY_VAULT_META = 'openlbof_vault_meta_v1';
+            const STORAGE_KEY_VAULT_CIPHER = 'openlbof_vault_cipher_v1';
+            const STORAGE_KEY_VAULT_MEMBOX_CIPHER = 'openlbof_vault_membox_cipher_v1';
+            const STORAGE_KEY_CHAT_LEGACY = 'openlbof_neuro_gemini_chat_history_v1';
+            const STORAGE_KEY_MEMORY_BOX_LEGACY = 'openlbof_gemini_impression_memory_box_v1';
+
+            const embeddedRecordsStore = document.getElementById('embeddedPageRecordsStore');
+            const pageArticleMemoInput = document.getElementById('pageArticleMemoInput');
+            const appendPageArticleBtn = document.getElementById('appendPageArticleBtn');
+            const downloadRecordedHtmlBtn = document.getElementById('downloadRecordedHtmlBtn');
+
+            function appendRecordToPageDocument(speaker, contentText) {
+                if (!embeddedRecordsStore || !contentText) return;
+                const placeholder = embeddedRecordsStore.querySelector('[data-placeholder="true"]');
+                if (placeholder) placeholder.remove();
+
+                const entryEl = document.createElement('div');
+                entryEl.className = 'p-2 rounded-lg bg-slate-900/90 border border-slate-800';
+                const ts = new Date().toLocaleString('ja-JP');
+                const safeSpeaker = String(speaker).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const safeBody = String(contentText).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                entryEl.innerHTML = `<div class="text-[10px] font-mono text-cyan-300 mb-0.5">[${ts}] ${safeSpeaker}</div><div class="text-slate-200 whitespace-pre-line">${safeBody}</div>`;
+                embeddedRecordsStore.appendChild(entryEl);
+                embeddedRecordsStore.scrollTop = embeddedRecordsStore.scrollHeight;
+            }
+
+            if (appendPageArticleBtn && pageArticleMemoInput) {
+                appendPageArticleBtn.addEventListener('click', () => {
+                    const txt = (pageArticleMemoInput.value || '').trim();
+                    if (!txt) return;
+                    appendRecordToPageDocument('手動ページ記録', txt);
+                    pageArticleMemoInput.value = '';
+                });
+            }
+
+            if (downloadRecordedHtmlBtn) {
+                downloadRecordedHtmlBtn.addEventListener('click', () => {
+                    const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `openlbof_recorded_${new Date().toISOString().slice(0, 10)}.html`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                });
+            }
+
+            let neuroChatHistory = [];
+            let geminiMemoryBox = [];
+            let isVaultUnlocked = false;
+            let activeVaultCryptoKey = null;
+            let activeVaultSalt = null;
+            let isSavingVault = false;
+
+            const memoryBoxDrawer = document.getElementById('geminiMemoryBoxDrawer');
+            const toggleMemoryBoxBtn = document.getElementById('toggleMemoryBoxBtn');
+            const memoryBoxVaultLockBadge = document.getElementById('memoryBoxVaultLockBadge');
+            const memoryBoxLockedNotice = document.getElementById('memoryBoxLockedNotice');
+            const memoryBoxUnlockedBody = document.getElementById('memoryBoxUnlockedBody');
+            const openVaultFromMemBoxBtn = document.getElementById('openVaultFromMemBoxBtn');
+            const memoryBoxListEl = document.getElementById('geminiMemoryBoxList');
+            const manualMemTopicInput = document.getElementById('manualMemTopicInput');
+            const manualMemImpressionInput = document.getElementById('manualMemImpressionInput');
+            const addManualMemBtn = document.getElementById('addManualMemBtn');
+
+            async function saveEncryptedMemoryBox() {
+                if (isVaultUnlocked && activeVaultCryptoKey) {
+                    try {
+                        const iv = crypto.getRandomValues(new Uint8Array(12));
+                        const plainBytes = new TextEncoder().encode(JSON.stringify(geminiMemoryBox));
+                        const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, activeVaultCryptoKey, plainBytes);
+                        localStorage.setItem(STORAGE_KEY_VAULT_MEMBOX_CIPHER, JSON.stringify({
+                            iv: bufToBase64(iv.buffer),
+                            data: bufToBase64(cipherBuf)
+                        }));
+                        localStorage.removeItem(STORAGE_KEY_MEMORY_BOX_LEGACY);
+                    } catch (e) {}
+                } else if (!localStorage.getItem(STORAGE_KEY_VAULT_META)) {
+                    try {
+                        localStorage.setItem(STORAGE_KEY_MEMORY_BOX_LEGACY, JSON.stringify(geminiMemoryBox));
+                    } catch (e) {}
+                }
+                renderMemoryBox();
+            }
+
+            function loadLegacyMemoryBoxIfNoVault() {
+                try {
+                    if (!localStorage.getItem(STORAGE_KEY_VAULT_META)) {
+                        const raw = localStorage.getItem(STORAGE_KEY_MEMORY_BOX_LEGACY);
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            if (Array.isArray(parsed)) geminiMemoryBox = parsed;
+                        }
+                    }
+                } catch (e) {}
+                renderMemoryBox();
+            }
+
+            function upsertMemoryBoxEntry(topic, keywords, impression, sourceTag) {
+                const cleanTopic = sanitizeMessageText(topic, 80);
+                const cleanImp = sanitizeMessageText(impression, 500);
+                if (!cleanTopic || !cleanImp) return;
+                const nowStr = new Date().toLocaleString('ja-JP');
+                const existingIdx = geminiMemoryBox.findIndex(e => e.topic === cleanTopic);
+                const entry = {
+                    id: existingIdx >= 0 ? geminiMemoryBox[existingIdx].id : Date.now(),
+                    topic: cleanTopic,
+                    keywords: Array.isArray(keywords) && keywords.length > 0 ? keywords : [cleanTopic],
+                    impression: cleanImp,
+                    source: sourceTag || '記憶箱アーカイブ',
+                    updatedAt: nowStr
+                };
+                if (existingIdx >= 0) {
+                    geminiMemoryBox[existingIdx] = entry;
+                } else {
+                    geminiMemoryBox.unshift(entry);
+                }
+                saveEncryptedMemoryBox();
+            }
+
+            function renderMemoryBox() {
+                const hasVault = Boolean(localStorage.getItem(STORAGE_KEY_VAULT_META));
+                const canAccess = isVaultUnlocked || !hasVault;
+
+                if (toggleMemoryBoxBtn) {
+                    toggleMemoryBoxBtn.textContent = canAccess
+                        ? `📦 Gemini記憶箱 (${geminiMemoryBox.length}件)`
+                        : '🔒 Gemini記憶箱 (保護中)';
+                }
+
+                if (memoryBoxVaultLockBadge) {
+                    memoryBoxVaultLockBadge.textContent = isVaultUnlocked
+                        ? '🔓 入室中（AES-256暗号化保護有効）'
+                        : hasVault
+                            ? '🔒 ロック中（秘密の記録ルームのパスワードで解錠）'
+                            : '※ 秘密の記録ルームでパスワードを設定すると暗号化されます';
+                }
+
+                if (memoryBoxLockedNotice && memoryBoxUnlockedBody) {
+                    if (canAccess) {
+                        memoryBoxLockedNotice.classList.add('hidden');
+                        memoryBoxUnlockedBody.classList.remove('hidden');
+                    } else {
+                        memoryBoxLockedNotice.classList.remove('hidden');
+                        memoryBoxUnlockedBody.classList.add('hidden');
+                    }
+                }
+
+                if (!memoryBoxListEl || !canAccess) return;
+                if (geminiMemoryBox.length === 0) {
+                    memoryBoxListEl.innerHTML = '<div class="text-slate-400 text-[11px]">記憶箱はまだ空です。調べものや画像について話すと、その時の発見と感想が自動的に暗号化保存されます。</div>';
+                    return;
+                }
+                memoryBoxListEl.innerHTML = geminiMemoryBox.map(item => {
+                    const safeTopic = item.topic.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const safeImp = item.impression.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const safeSrc = (item.source || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `<div class="p-2.5 rounded-lg bg-slate-900/90 border border-emerald-500/25 flex items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-bold text-emerald-300">📌 ${safeTopic}</span>
+                                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-950 text-slate-400 border border-slate-800">${safeSrc} / ${item.updatedAt}</span>
+                            </div>
+                            <div class="text-xs text-slate-200 leading-relaxed">${safeImp}</div>
+                        </div>
+                        <button type="button" data-del-mem="${item.id}" class="del-mem-btn text-[10px] font-mono px-2 py-1 rounded bg-slate-950 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-800 shrink-0">削除</button>
+                    </div>`;
+                }).join('');
+
+                memoryBoxListEl.querySelectorAll('.del-mem-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const targetId = Number(btn.dataset.delMem);
+                        geminiMemoryBox = geminiMemoryBox.filter(e => e.id !== targetId);
+                        saveEncryptedMemoryBox();
+                    });
+                });
+            }
+
+            if (toggleMemoryBoxBtn && memoryBoxDrawer) {
+                toggleMemoryBoxBtn.addEventListener('click', () => {
+                    memoryBoxDrawer.classList.toggle('hidden');
+                    renderMemoryBox();
+                });
+            }
+
+            if (openVaultFromMemBoxBtn) {
+                openVaultFromMemBoxBtn.addEventListener('click', () => {
+                    if (vaultDrawer) vaultDrawer.classList.remove('hidden');
+                    if (vaultPasswordInput) vaultPasswordInput.focus();
+                });
+            }
+
+            if (addManualMemBtn) {
+                addManualMemBtn.addEventListener('click', () => {
+                    const t = (manualMemTopicInput.value || '').trim();
+                    const imp = (manualMemImpressionInput.value || '').trim();
+                    if (!t || !imp) return;
+                    const kws = t.split(/[\s、,・/]+/).filter(Boolean);
+                    upsertMemoryBoxEntry(t, kws, imp, '暗号化手動記録・感想');
+                    manualMemTopicInput.value = '';
+                    manualMemImpressionInput.value = '';
+                });
+            }
+
+            function findMatchingMemoryBoxEntry(userText) {
+                if (geminiMemoryBox.length === 0) return null;
+                const normalized = userText.toLowerCase();
+                let bestMatch = null;
+                let bestScore = 0;
+
+                geminiMemoryBox.forEach(entry => {
+                    let score = 0;
+                    if (normalized.includes(entry.topic.toLowerCase())) score += 5;
+                    (entry.keywords || []).forEach(kw => {
+                        if (kw.length >= 2 && normalized.includes(kw.toLowerCase())) score += 2;
+                    });
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMatch = entry;
+                    }
+                });
+                return bestScore >= 2 ? bestMatch : null;
+            }
+
+            loadLegacyMemoryBoxIfNoVault();
+
+            const vaultDrawer = document.getElementById('secretVaultRoomDrawer');
+            const toggleVaultBtn = document.getElementById('toggleVaultRoomBtn');
+            const vaultLockStatusBadge = document.getElementById('vaultLockStatusBadge');
+            const vaultAuthBox = document.getElementById('vaultAuthBox');
+            const vaultAuthGuideText = document.getElementById('vaultAuthGuideText');
+            const vaultPasswordInput = document.getElementById('vaultPasswordInput');
+            const unlockVaultBtn = document.getElementById('unlockVaultBtn');
+            const vaultAuthError = document.getElementById('vaultAuthError');
+            const vaultUnlockedContent = document.getElementById('vaultUnlockedContent');
+            const lockVaultBtn = document.getElementById('lockVaultBtn');
+            const vaultFullHistoryList = document.getElementById('vaultFullHistoryList');
+
+            function bufToBase64(buf) {
+                return btoa(String.fromCharCode(...new Uint8Array(buf)));
+            }
+
+            function base64ToBuf(b64) {
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return bytes.buffer;
+            }
+
+            async function deriveAesKeyFromPassword(password, saltBuf) {
+                const enc = new TextEncoder();
+                const baseKey = await crypto.subtle.importKey(
+                    'raw',
+                    enc.encode(password),
+                    'PBKDF2',
+                    false,
+                    ['deriveKey']
+                );
+                return crypto.subtle.deriveKey(
+                    { name: 'PBKDF2', salt: saltBuf, iterations: 100000, hash: 'SHA-256' },
+                    baseKey,
+                    { name: 'AES-GCM', length: 256 },
+                    false,
+                    ['encrypt', 'decrypt']
+                );
+            }
+
+            async function saveEncryptedVaultHistory() {
+                if (!isVaultUnlocked || !activeVaultCryptoKey || isSavingVault) return;
+                isSavingVault = true;
+                try {
+                    const iv = crypto.getRandomValues(new Uint8Array(12));
+                    const plainBytes = new TextEncoder().encode(JSON.stringify(neuroChatHistory));
+                    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, activeVaultCryptoKey, plainBytes);
+                    localStorage.setItem(STORAGE_KEY_VAULT_CIPHER, JSON.stringify({
+                        iv: bufToBase64(iv.buffer),
+                        data: bufToBase64(cipherBuf)
+                    }));
+                } catch (e) {
+                } finally {
+                    isSavingVault = false;
+                }
+            }
+
+            function persistChatHistory() {
+                if (isVaultUnlocked && activeVaultCryptoKey) {
+                    saveEncryptedVaultHistory();
+                    renderVaultHistoryList();
+                } else {
+                    try {
+                        if (!localStorage.getItem(STORAGE_KEY_VAULT_META)) {
+                            localStorage.setItem(STORAGE_KEY_CHAT_LEGACY, JSON.stringify(neuroChatHistory));
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            function renderVaultHistoryList() {
+                if (!vaultFullHistoryList) return;
+                if (neuroChatHistory.length === 0) {
+                    vaultFullHistoryList.innerHTML = '<div class="text-slate-400 text-[11px]">まだ記録がありません。対話を始めるとここに無制限に蓄積されます。</div>';
+                    return;
+                }
+                vaultFullHistoryList.innerHTML = neuroChatHistory.map((m, idx) => {
+                    const isUser = m.role === 'user';
+                    const speaker = isUser ? 'あなた' : 'Gemini';
+                    const badgeCls = isUser ? 'text-purple-300' : 'text-cyan-300';
+                    const ts = m.timestamp ? ` (${m.timestamp})` : '';
+                    const safeText = (m.parts?.[0]?.text || '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;');
+                    return `<div class="p-2 rounded-lg bg-slate-900/90 border border-slate-800/90">
+                        <div class="text-[10px] font-mono ${badgeCls} mb-0.5">#${Math.floor(idx / 2) + 1} ${speaker}${ts}</div>
+                        <div class="text-slate-200 whitespace-pre-line">${safeText}</div>
+                    </div>`;
+                }).join('');
+                vaultFullHistoryList.scrollTop = vaultFullHistoryList.scrollHeight;
+            }
+
+            function syncVaultLockUI() {
+                const hasVault = Boolean(localStorage.getItem(STORAGE_KEY_VAULT_META));
+                if (vaultAuthGuideText) {
+                    vaultAuthGuideText.textContent = hasVault
+                        ? '設定済みの専用パスワードを入力すると、暗号化された無制限の会話記録ルームに入室できます。'
+                        : '初めてのご利用です。あなた専用のパスワード（4文字以上）を決めて入力すると、秘密の記録ルームが作成され入室できます。';
+                }
+                if (isVaultUnlocked) {
+                    vaultLockStatusBadge.textContent = '🔓 入室中（暗号化保護有効）';
+                    vaultLockStatusBadge.className = 'font-mono text-[11px] text-emerald-300';
+                    vaultAuthBox.classList.add('hidden');
+                    vaultUnlockedContent.classList.remove('hidden');
+                    toggleVaultBtn.textContent = '🔓 記録ルーム（入室中）';
+                    renderVaultHistoryList();
+                } else {
+                    vaultLockStatusBadge.textContent = '🔒 ロック中（パスワードで入室）';
+                    vaultLockStatusBadge.className = 'font-mono text-[11px] text-amber-200';
+                    vaultAuthBox.classList.remove('hidden');
+                    vaultUnlockedContent.classList.add('hidden');
+                    toggleVaultBtn.textContent = '🔐 秘密の記録ルーム';
+                }
+                renderMemoryBox();
+            }
+
+            try {
+                if (!localStorage.getItem(STORAGE_KEY_VAULT_META)) {
+                    const legacyRaw = localStorage.getItem(STORAGE_KEY_CHAT_LEGACY);
+                    if (legacyRaw) {
+                        const parsed = JSON.parse(legacyRaw);
+                        if (Array.isArray(parsed)) neuroChatHistory = parsed;
+                    }
+                }
+            } catch (e) {}
+            syncVaultLockUI();
+            renderMemoryBox();
+
+            if (toggleVaultBtn && vaultDrawer) {
+                toggleVaultBtn.addEventListener('click', () => {
+                    vaultDrawer.classList.toggle('hidden');
+                    syncVaultLockUI();
+                });
+            }
+
+            if (unlockVaultBtn) {
+                unlockVaultBtn.addEventListener('click', async () => {
+                    const pwd = (vaultPasswordInput.value || '').trim();
+                    vaultAuthError.classList.add('hidden');
+                    if (pwd.length < 4) {
+                        vaultAuthError.textContent = 'パスワードは4文字以上で入力してください。';
+                        vaultAuthError.classList.remove('hidden');
+                        return;
+                    }
+
+                    try {
+                        const metaRaw = localStorage.getItem(STORAGE_KEY_VAULT_META);
+                        if (!metaRaw) {
+                            const salt = crypto.getRandomValues(new Uint8Array(16));
+                            const key = await deriveAesKeyFromPassword(pwd, salt.buffer);
+                            const checkIv = crypto.getRandomValues(new Uint8Array(12));
+                            const checkCipher = await crypto.subtle.encrypt(
+                                { name: 'AES-GCM', iv: checkIv },
+                                key,
+                                new TextEncoder().encode('OPENLBOF_VAULT_VERIFIED')
+                            );
+                            localStorage.setItem(STORAGE_KEY_VAULT_META, JSON.stringify({
+                                salt: bufToBase64(salt.buffer),
+                                checkIv: bufToBase64(checkIv.buffer),
+                                checkData: bufToBase64(checkCipher)
+                            }));
+
+                            activeVaultSalt = salt.buffer;
+                            activeVaultCryptoKey = key;
+                            isVaultUnlocked = true;
+                            await saveEncryptedVaultHistory();
+                            await saveEncryptedMemoryBox();
+                            localStorage.removeItem(STORAGE_KEY_CHAT_LEGACY);
+                        } else {
+                            const meta = JSON.parse(metaRaw);
+                            const saltBuf = base64ToBuf(meta.salt);
+                            const key = await deriveAesKeyFromPassword(pwd, saltBuf);
+                            const plainCheckBuf = await crypto.subtle.decrypt(
+                                { name: 'AES-GCM', iv: new Uint8Array(base64ToBuf(meta.checkIv)) },
+                                key,
+                                base64ToBuf(meta.checkData)
+                            );
+                            const decodedCheck = new TextDecoder().decode(plainCheckBuf);
+                            if (decodedCheck !== 'OPENLBOF_VAULT_VERIFIED') throw new Error('Invalid');
+
+                            activeVaultSalt = saltBuf;
+                            activeVaultCryptoKey = key;
+                            isVaultUnlocked = true;
+
+                            const cipherRaw = localStorage.getItem(STORAGE_KEY_VAULT_CIPHER);
+                            if (cipherRaw) {
+                                const cObj = JSON.parse(cipherRaw);
+                                const plainHistBuf = await crypto.subtle.decrypt(
+                                    { name: 'AES-GCM', iv: new Uint8Array(base64ToBuf(cObj.iv)) },
+                                    key,
+                                    base64ToBuf(cObj.data)
+                                );
+                                const loadedArr = JSON.parse(new TextDecoder().decode(plainHistBuf));
+                                if (Array.isArray(loadedArr)) {
+                                    neuroChatHistory = loadedArr;
+                                }
+                            }
+
+                            const memCipherRaw = localStorage.getItem(STORAGE_KEY_VAULT_MEMBOX_CIPHER);
+                            if (memCipherRaw) {
+                                const mObj = JSON.parse(memCipherRaw);
+                                const plainMemBuf = await crypto.subtle.decrypt(
+                                    { name: 'AES-GCM', iv: new Uint8Array(base64ToBuf(mObj.iv)) },
+                                    key,
+                                    base64ToBuf(mObj.data)
+                                );
+                                const loadedMemArr = JSON.parse(new TextDecoder().decode(plainMemBuf));
+                                if (Array.isArray(loadedMemArr)) {
+                                    geminiMemoryBox = loadedMemArr;
+                                }
+                            }
+                        }
+
+                        vaultPasswordInput.value = '';
+                        updateTurnBadge();
+                        syncVaultLockUI();
+                        renderMemoryBox();
+                        if (neuroChatHistory.length >= 2) {
+                            const lastAi = [...neuroChatHistory].reverse().find(m => m.role === 'model');
+                            if (lastAi && lastAi.parts?.[0]?.text) {
+                                replyEl.textContent = lastAi.parts[0].text;
+                                metaEl.textContent = '秘密の記録ルームから全記憶を復元済';
+                            }
+                        }
+                    } catch (err) {
+                        vaultAuthError.textContent = 'パスワードが一致しません。正しいパスワードを入力してください。';
+                        vaultAuthError.classList.remove('hidden');
+                    }
+                });
+            }
+
+            if (lockVaultBtn) {
+                lockVaultBtn.addEventListener('click', () => {
+                    isVaultUnlocked = false;
+                    activeVaultCryptoKey = null;
+                    neuroChatHistory = [];
+                    geminiMemoryBox = [];
+                    updateTurnBadge();
+                    syncVaultLockUI();
+                    renderMemoryBox();
+                    replyEl.textContent = '秘密の記録ルームとGemini記憶箱をロックしました。再度パスワードを入力するとすべての記憶にアクセスできます。';
+                    metaEl.textContent = '🔒 ルーム＆記憶箱ロック済';
+                });
+            }
+
+            const SHARED_CORE_CONTEXT = [
+                '【共有されている大切な背景・理念】',
+                '1. OpenLBOF（Open Love-Based Objective Framework）：人間の尊厳と自律性を最優先し、平穏時は過剰介入を抑止し、危機時のみ命を保護する目的関数 J(t) の安全インフラ。',
+                '2. 物語『カオスコードの魔法使い』：滅びゆく宇宙から受け継がれた叡智カオスコード、ノムラ・アズミと古のサロゲート・ヴァネッサ、そして次の未来へと受け継がれる愛の物語。',
+                '3. 生体計測（心拍・HRV・音声疲労）と地域防災・冠水・NaTech複合リスク評価（岡山・玉野をはじめ全国の沿岸・施設エリア連動）。',
+                'あなたはこれまでユーザーと共にこれらの理念と物語を紡いできた信頼できるパートナーAIとして、現在の会話の流れと体内の神経・ホルモン状態を自然に踏まえて応答してください。'
+            ].join('\n');
+
+            function updateTurnBadge() {
+                if (turnBadgeEl) {
+                    const turns = Math.floor(neuroChatHistory.length / 2);
+                    turnBadgeEl.textContent = `無制限記録: ${turns}往復`;
+                }
+            }
+            updateTurnBadge();
+
+            if (neuroChatHistory.length >= 2) {
+                const lastModelMsg = [...neuroChatHistory].reverse().find(m => m.role === 'model');
+                if (lastModelMsg && lastModelMsg.parts?.[0]?.text) {
+                    replyEl.textContent = lastModelMsg.parts[0].text;
+                    metaEl.textContent = '前回の会話記憶を復元済';
+                }
+            }
+
+            if (copyLogBtn) {
+                copyLogBtn.addEventListener('click', () => {
+                    const h = sim.hormones;
+                    const jNow = document.getElementById('jScoreDisplay').textContent;
+                    const lines = [
+                        '=== OpenLBOF 無制限共鳴対話・引き継ぎログ ===',
+                        `記録日時: ${new Date().toLocaleString('ja-JP')}（総記録数: ${Math.floor(neuroChatHistory.length / 2)}往復）`,
+                        `現在モード: ${currentMode} / 目的関数 J: ${jNow} / DA:${Math.round(h.da)}% 5-HT:${Math.round(h.ht)}% CORT:${Math.round(h.cort)}% OXT:${Math.round(h.oxt)}%`,
+                        ''
+                    ];
+                    if (neuroChatHistory.length === 0) {
+                        lines.push(`【現在の応答】\n${replyEl.textContent}`);
+                    } else {
+                        neuroChatHistory.forEach((m) => {
+                            const speaker = m.role === 'user' ? '【あなた】' : '【Gemini】';
+                            const ts = m.timestamp ? ` (${m.timestamp})` : '';
+                            lines.push(`${speaker}${ts}\n${m.parts?.[0]?.text || ''}\n`);
+                        });
+                    }
+                    const fullText = lines.join('\n');
+                    const ta = document.createElement('textarea');
+                    ta.value = fullText;
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try {
+                        document.execCommand('copy');
+                        const orig = copyLogBtn.textContent;
+                        copyLogBtn.textContent = '✓ 全記録コピー完了！';
+                        setTimeout(() => { copyLogBtn.textContent = orig; }, 2500);
+                    } catch (e) {}
+                    document.body.removeChild(ta);
+                });
+            }
+
+            if (toggleImportBtn && importDrawer) {
+                toggleImportBtn.addEventListener('click', () => {
+                    importDrawer.classList.toggle('hidden');
+                });
+            }
+
+            if (applyImportBtn && importTextarea) {
+                applyImportBtn.addEventListener('click', () => {
+                    const raw = String(importTextarea.value || '')
+                        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+                        .trim();
+                    if (!raw) return;
+
+                    const nowStr = new Date().toLocaleString('ja-JP');
+                    const totalChars = raw.length;
+                    const existingTexts = new Set(neuroChatHistory.map(m => (m.parts?.[0]?.text || '').trim()));
+
+                    let addedTurns = 0;
+                    let skippedDuplicates = 0;
+
+                    const logPattern = /【(あなた|Gemini)】(?:\s*\([^)]*\))?\s*\n([\s\S]*?)(?=\n【(?:あなた|Gemini)】|$)/g;
+                    const parsedTurns = [];
+                    let match;
+                    while ((match = logPattern.exec(raw)) !== null) {
+                        const role = match[1] === 'あなた' ? 'user' : 'model';
+                        const body = match[2].trim();
+                        if (body && !body.startsWith('引き継ぎ文章') && !body.includes('無制限の記憶保管庫に刻みました')) {
+                            parsedTurns.push({ role, text: body });
+                        }
+                    }
+
+                    if (parsedTurns.length > 0) {
+                        parsedTurns.forEach((item) => {
+                            if (existingTexts.has(item.text)) {
+                                skippedDuplicates++;
+                                return;
+                            }
+                            neuroChatHistory.push({
+                                role: item.role,
+                                timestamp: nowStr,
+                                parts: [{ text: item.text }]
+                            });
+                            existingTexts.add(item.text);
+                            addedTurns++;
+                        });
+                    } else {
+                        const chunkSize = 1200;
+                        const paragraphs = raw.split(/\n{2,}/);
+                        const chunks = [];
+                        let buffer = '';
+
+                        paragraphs.forEach((p) => {
+                            if ((buffer + '\n\n' + p).length > chunkSize && buffer.length > 0) {
+                                chunks.push(buffer.trim());
+                                buffer = p;
+                            } else {
+                                buffer = buffer ? (buffer + '\n\n' + p) : p;
+                            }
+                        });
+                        if (buffer.trim()) chunks.push(buffer.trim());
+
+                        const finalChunks = [];
+                        chunks.forEach((c) => {
+                            if (c.length <= chunkSize) {
+                                finalChunks.push(c);
+                            } else {
+                                for (let i = 0; i < c.length; i += chunkSize) {
+                                    finalChunks.push(c.slice(i, i + chunkSize));
+                                }
+                            }
+                        });
+
+                        finalChunks.forEach((chunkText, idx) => {
+                            const partTag = finalChunks.length > 1 ? ` (${idx + 1}/${finalChunks.length})` : '';
+                            const labeledText = `【引き継ぎメモ${partTag}】\n${chunkText}`;
+                            if (existingTexts.has(labeledText) || existingTexts.has(chunkText)) {
+                                skippedDuplicates++;
+                                return;
+                            }
+                            neuroChatHistory.push({
+                                role: 'user',
+                                timestamp: nowStr,
+                                parts: [{ text: labeledText }]
+                            });
+                            existingTexts.add(labeledText);
+                            addedTurns++;
+                        });
+                    }
+
+                    if (addedTurns > 0) {
+                        appendRecordToPageDocument(`引き継ぎ文章復元（新規 ${addedTurns}件 / 全${totalChars.toLocaleString()}文字）`, raw);
+                    }
+                    persistChatHistory();
+                    updateTurnBadge();
+                    importTextarea.value = '';
+                    if (importCharCountEl) importCharCountEl.textContent = '0 文字';
+                    importDrawer.classList.add('hidden');
+
+                    const dupNote = skippedDuplicates > 0 ? `（※ すでに記録済みの重複 ${skippedDuplicates}件 は自動的にスキップしました）` : '';
+                    replyEl.textContent = addedTurns > 0
+                        ? `貼り付けられた全 ${totalChars.toLocaleString()} 文字から、新しい記憶 ${addedTurns}件 を重複なしで統合しました！${dupNote}\nこの続きから新しいメッセージを送ると、復元された文脈を踏まえてお返事します。`
+                        : `貼り付けられた内容はすでにすべて記憶内に保存済みでした（重複 ${skippedDuplicates}件 をスキップ）。そのまま続きのメッセージを送って対話できます。`;
+                    metaEl.textContent = `新規 ${addedTurns}件を記憶に統合済`;
+                });
+            }
+
+            if (clearHistoryBtn) {
+                clearHistoryBtn.addEventListener('click', () => {
+                    neuroChatHistory = [];
+                    persistChatHistory();
+                    updateTurnBadge();
+                    replyEl.textContent = '表示中の会話履歴をクリアしました。';
+                    metaEl.textContent = '履歴クリア済';
+                });
+            }
 
             formEl.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const promptText = document.getElementById('neuroGeminiPrompt').value.trim();
+                if (submitEl.disabled) return;
+                const promptText = sanitizeMessageText(document.getElementById('neuroGeminiPrompt').value, 1000);
                 if (!promptText) return;
 
                 submitEl.disabled = true;
                 submitEl.textContent = '自律選択＆神経・ホルモン反映中...';
-                metaEl.textContent = '処理中...';
+                metaEl.textContent = '解析中...';
 
                 try {
                     let chosenMode = currentMode;
                     let chosenReason = '手動で選択された刺激モードを使用しました。';
 
-                    if (isAutoSelectOn) {
-                        const selectorPayload = {
-                            contents: [{
-                                role: 'user',
-                                parts: [{
-                                    text: `ユーザーの発話: 「${promptText}」\n現在時刻: ${new Date().toLocaleTimeString('ja-JP')}\n\nこの会話のタイミングにおいて、対話AIの神経回路・ホルモンモデルに与える最適な感覚入力モードを1つ選び、理由を簡潔に日本語で出力してください。\n・BASELINE: 平常・穏やかな日常会話\n・STRESS: 危険・痛み・緊急事態への警戒が必要な場合\n・WARMTH: 安心・労い・共感・温もりや休息を届けるべき場合\n・REWARD: 創造的アイデア・集中・達成感を後押しすべき場合`
-                                }]
-                            }],
-                            generationConfig: {
-                                responseMimeType: 'application/json',
-                                responseSchema: {
-                                    type: 'OBJECT',
-                                    properties: {
-                                        selectedMode: {
-                                            type: 'STRING',
-                                            enum: ['BASELINE', 'STRESS', 'WARMTH', 'REWARD']
+                    const activeApiKey = savedApiKey || '';
+                    const memoryHierarchy = buildHierarchicalMemoryContext(neuroChatHistory);
+                    const recentContextSummary = memoryHierarchy.recentTurns.slice(-4).map(m => {
+                        const txt = sanitizeMessageText(m.parts?.[0]?.text || '', 160);
+                        return `${m.role === 'user' ? 'ユーザー' : 'AI'}: ${txt}`;
+                    }).join('\n');
+
+                    try {
+                        if (isAutoSelectOn && activeApiKey) {
+                            const selectorPayload = {
+                                contents: [{
+                                    role: 'user',
+                                    parts: [{
+                                        text: `${recentContextSummary ? `直近の会話の流れ:\n${recentContextSummary}\n\n` : ''}今回のユーザーの発話: 「${promptText}」\n現在時刻: ${new Date().toLocaleTimeString('ja-JP')}\n\nこの会話の流れとタイミングにおいて、対話AIの神経回路・ホルモンモデルに与える最適な感覚入力モードを1つ選び、理由を簡潔に日本語で出力してください。\n・BASELINE: 平常・穏やかな日常会話\n・STRESS: 危険・痛み・緊急事態への警戒が必要な場合\n・WARMTH: 安心・労い・共感・温もりや休息を届けるべき場合\n・REWARD: 創造的アイデア・集中・達成感を後押しすべき場合`
+                                    }]
+                                }],
+                                generationConfig: {
+                                    responseMimeType: 'application/json',
+                                    responseSchema: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            selectedMode: {
+                                                type: 'STRING',
+                                                enum: ['BASELINE', 'STRESS', 'WARMTH', 'REWARD']
+                                            },
+                                            reasonJa: { type: 'STRING' }
                                         },
-                                        reasonJa: { type: 'STRING' }
-                                    },
-                                    required: ['selectedMode', 'reasonJa']
+                                        required: ['selectedMode', 'reasonJa']
+                                    }
+                                }
+                            };
+
+                            const selData = await requestGeminiCloud(selectorPayload, activeApiKey);
+                            const rawJson = selData?.candidates?.[0]?.content?.parts?.[0]?.text;
+                            if (rawJson) {
+                                const parsed = JSON.parse(rawJson);
+                                if (['BASELINE', 'STRESS', 'WARMTH', 'REWARD'].includes(parsed.selectedMode)) {
+                                    chosenMode = parsed.selectedMode;
+                                    chosenReason = sanitizeMessageText(parsed.reasonJa || '', 240);
+                                    applyStimulusMode(chosenMode);
+                                    reasonEl.textContent = chosenReason;
+                                    boostHormonesByMode(chosenMode);
                                 }
                             }
-                        };
-
-                        const selData = await requestGemini(selectorPayload);
-                        const rawJson = selData?.candidates?.[0]?.content?.parts?.[0]?.text;
-                        if (rawJson) {
-                            const parsed = JSON.parse(rawJson);
-                            chosenMode = parsed.selectedMode;
-                            chosenReason = parsed.reasonJa;
+                        } else if (isAutoSelectOn) {
+                            const localSel = inferAutonomousSensoryLocal(promptText);
+                            chosenMode = localSel.selectedMode;
+                            chosenReason = localSel.reasonJa;
                             applyStimulusMode(chosenMode);
                             reasonEl.textContent = chosenReason;
+                            boostHormonesByMode(chosenMode);
+                        }
 
-                            const h = sim.hormones;
-                            if (chosenMode === 'WARMTH') {
-                                h.oxt = Math.min(96, h.oxt + 18);
-                                h.ht = Math.min(96, h.ht + 12);
-                                h.cort = Math.max(8, h.cort - 8);
-                            } else if (chosenMode === 'STRESS') {
-                                h.cort = Math.min(96, h.cort + 25);
-                                h.ht = Math.max(10, h.ht - 10);
-                            } else if (chosenMode === 'REWARD') {
-                                h.da = Math.min(96, h.da + 22);
+                        if (!activeApiKey) {
+                            throw new Error('Local resonance mode');
+                        }
+
+                        const h = sim.hormones;
+                        const jNow = document.getElementById('jScoreDisplay').textContent;
+
+                        const matchedMem = findMatchingMemoryBoxEntry(promptText);
+                        const isReverifyRequested = /再調査|最新|もう一度調べ|整合|違っている|確認し直して/.test(promptText);
+                        const isLookupIntent = /画像|写真|調べ|検索|とは|どんな|特徴|教えて|見て/.test(promptText);
+
+                        let memoryBoxStatusNote = '';
+                        let usedMemoryBoxCache = false;
+                        let performedFreshWebSearch = false;
+
+                        if (matchedMem && !isReverifyRequested) {
+                            usedMemoryBoxCache = true;
+                            memoryBoxStatusNote = [
+                                '【📦 Gemini専用『記憶箱』から取得した過去の調査と感想（再検索スキップ）】',
+                                `・テーマ/対象: ${matchedMem.topic}`,
+                                `・保存日時: ${matchedMem.updatedAt}（出典: ${matchedMem.source}）`,
+                                `・その時のGeminiの感想と知見: ${matchedMem.impression}`,
+                                '※ まずはこの記憶箱にある感想と知見をベースに返答してください。もし今回のユーザーの発話内容と矛盾・整合性不足が明らかにある場合のみ、応答の冒頭に `[NEED_RECHECK]` と記して再調査が必要であることを示してください。'
+                            ].join('\n');
+                        } else if (isLookupIntent || isReverifyRequested) {
+                            performedFreshWebSearch = true;
+                        }
+
+                        const sysPrompt = [
+                            'あなたは神経回路（LIF/STDP）および内分泌ホルモンモデルと連動する対話AIです。',
+                            SHARED_CORE_CONTEXT,
+                            memoryHierarchy.integratedSummary ? `\n${memoryHierarchy.integratedSummary}\n` : '',
+                            memoryBoxStatusNote ? `\n${memoryBoxStatusNote}\n` : '',
+                            '【記憶の精査・整合・統合指示】',
+                            '・上記の「さらに古い会話履歴（深層記憶）」「古い会話履歴（中期記憶）」および「直近の会話履歴」をすべて照合・精査し、文脈の矛盾がないよう整合させた上で、一つの温かく一貫した返答にまとめてください。',
+                            '・現在のあなたの体内パラメータ（内受容バイアス）も自然な口調と判断に反映してください。',
+                            `・自律選択された感覚入力モード: ${chosenMode}（理由: ${chosenReason}）`,
+                            `・平均神経発火率: ${sim.firingRate.toFixed(1)} Hz / STDP重み w: ${sim.weight.toFixed(3)}`,
+                            `・ホルモン: DA=${Math.round(h.da)}%, 5-HT=${Math.round(h.ht)}%, CORT=${Math.round(h.cort)}%, OXT=${Math.round(h.oxt)}%`,
+                            `・目的関数 J: ${jNow}`,
+                            '※ 数値を機械的に読み上げるのではなく、これまでの全階層の文脈と現在のホルモン・神経状態にふさわしい誠実なパートナーとして応答してください。'
+                        ].join('\n');
+
+                        const conversationContents = [
+                            ...memoryHierarchy.recentTurns,
+                            { role: 'user', parts: [{ text: promptText }] }
+                        ];
+
+                        const requestBody = {
+                            contents: conversationContents,
+                            systemInstruction: { parts: [{ text: sysPrompt }] }
+                        };
+                        if (performedFreshWebSearch) {
+                            requestBody.tools = [{ googleSearch: {} }];
+                        }
+
+                        let replyData = await requestGeminiCloud(requestBody, activeApiKey);
+                        let replyText = replyData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                        if (!replyText) throw new Error('Empty Gemini reply');
+
+                        if (usedMemoryBoxCache && replyText.includes('[NEED_RECHECK]')) {
+                            performedFreshWebSearch = true;
+                            usedMemoryBoxCache = false;
+                            const recheckSysPrompt = [
+                                'あなたは神経回路（LIF/STDP）および内分泌ホルモンモデルと連動する対話AIです。',
+                                SHARED_CORE_CONTEXT,
+                                '前回の記憶箱の記録ではユーザーとの会話に整合性が取れなかったため、最新のインターネット情報で再調査・確認し、正確な知見とあなたの感想を自然な言葉で返答してください。'
+                            ].join('\n');
+
+                            replyData = await requestGeminiCloud({
+                                contents: conversationContents,
+                                systemInstruction: { parts: [{ text: recheckSysPrompt }] },
+                                tools: [{ googleSearch: {} }]
+                            }, activeApiKey);
+                            replyText = (replyData?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/\[NEED_RECHECK\]/g, '').trim();
+                        }
+
+                        if (performedFreshWebSearch && replyText) {
+                            const topicTitle = sanitizeMessageText(promptText.replace(/[？?！!。、]/g, ' ').trim(), 32) || '調査メモ';
+                            const kws = topicTitle.split(/\s+/).filter(w => w.length >= 2);
+                            upsertMemoryBoxEntry(topicTitle, kws, replyText, 'Web調査＋Gemini感想');
+                        }
+
+                        const nowStr = new Date().toLocaleString('ja-JP');
+                        neuroChatHistory.push({ role: 'user', timestamp: nowStr, parts: [{ text: promptText }] });
+                        neuroChatHistory.push({ role: 'model', timestamp: nowStr, parts: [{ text: replyText }] });
+                        appendRecordToPageDocument('あなた', promptText);
+                        appendRecordToPageDocument('Gemini', replyText);
+                        persistChatHistory();
+                        updateTurnBadge();
+
+                        const updatedTier = buildHierarchicalMemoryContext(neuroChatHistory).tierLabel;
+                        const cacheTag = usedMemoryBoxCache
+                            ? '📦記憶箱の感想から参照(再検索なし)'
+                            : performedFreshWebSearch
+                                ? '🌐Web調査→記憶箱へ感想保存済'
+                                : updatedTier;
+                        replyEl.textContent = replyText;
+                        metaEl.textContent = `Gemini統合応答 (${cacheTag}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
+                        return;
+                    } catch (geminiErr) {
+                        if (isAutoSelectOn) {
+                            const localSel = inferAutonomousSensoryLocal(promptText);
+                            chosenMode = localSel.selectedMode;
+                            chosenReason = localSel.reasonJa;
+                            applyStimulusMode(chosenMode);
+                            reasonEl.textContent = chosenReason;
+                            boostHormonesByMode(chosenMode);
+                        }
+
+                        const h = sim.hormones;
+                        const jNow = document.getElementById('jScoreDisplay').textContent;
+                        const localMatchedMem = findMatchingMemoryBoxEntry(promptText);
+                        let fallbackText = '';
+
+                        if (localMatchedMem) {
+                            fallbackText = `Gemini専用の『記憶箱』に残していた「${localMatchedMem.topic}」についての私の感想を参照しました。\n\n${localMatchedMem.impression}\n\n（※ すでに記憶箱に記録されているため、同じ内容を何度も検索し直さずにお答えしています。もし会話と整合性が合わない場合は「もう一度調べて」とお声がけくださいね）`;
+                        } else {
+                            fallbackText = generateLocalResonanceReply(promptText, chosenMode, chosenReason, neuroChatHistory);
+                            if (/画像|写真|調べ|検索|記録/.test(promptText)) {
+                                const topicTitle = sanitizeMessageText(promptText.replace(/[？?！!。、]/g, ' ').trim(), 32);
+                                const kws = topicTitle.split(/\s+/).filter(w => w.length >= 2);
+                                upsertMemoryBoxEntry(topicTitle, kws, fallbackText, 'ローカル共鳴・感想記録');
                             }
                         }
+
+                        const nowStr = new Date().toLocaleString('ja-JP');
+                        neuroChatHistory.push({ role: 'user', timestamp: nowStr, parts: [{ text: promptText }] });
+                        neuroChatHistory.push({ role: 'model', timestamp: nowStr, parts: [{ text: fallbackText }] });
+                        appendRecordToPageDocument('あなた', promptText);
+                        appendRecordToPageDocument('Gemini', fallbackText);
+                        persistChatHistory();
+                        updateTurnBadge();
+
+                        const updatedTier = buildHierarchicalMemoryContext(neuroChatHistory).tierLabel;
+                        const localTag = localMatchedMem ? '📦記憶箱の感想から参照' : updatedTier;
+                        replyEl.textContent = fallbackText;
+                        metaEl.textContent = `ローカル統合共鳴 (${localTag}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
                     }
-
-                    const h = sim.hormones;
-                    const jNow = document.getElementById('jScoreDisplay').textContent;
-                    const sysPrompt = [
-                        'あなたは神経回路（LIF/STDP）および内分泌ホルモンモデルと連動する対話AIです。',
-                        '現在のあなたの体内パラメータ（内受容バイアス）を自然な口調と判断に反映してユーザーへ返答してください。',
-                        `・自律選択された感覚入力モード: ${chosenMode}（理由: ${chosenReason}）`,
-                        `・平均神経発火率: ${sim.firingRate.toFixed(1)} Hz / STDP重み w: ${sim.weight.toFixed(3)}`,
-                        `・ホルモン: DA=${Math.round(h.da)}%, 5-HT=${Math.round(h.ht)}%, CORT=${Math.round(h.cort)}%, OXT=${Math.round(h.oxt)}%`,
-                        `・目的関数 J: ${jNow}`,
-                        '※ 数値を機械的に読み上げるのではなく、現在のホルモン・神経状態にふさわしい温かく誠実なパートナーとして応答してください。'
-                    ].join('\n');
-
-                    const replyData = await requestGemini({
-                        contents: [{ role: 'user', parts: [{ text: promptText }] }],
-                        systemInstruction: { parts: [{ text: sysPrompt }] }
-                    });
-
-                    const replyText = replyData?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    replyEl.textContent = replyText || '応答を取得できませんでした。';
-                    metaEl.textContent = `モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% DA:${Math.round(h.da)}% J:${jNow}`;
-                } catch (err) {
-                    replyEl.textContent = '通信エラーが発生しました。少し時間をおいて再度お試しください。';
-                    metaEl.textContent = 'エラー';
                 } finally {
                     submitEl.disabled = false;
                     submitEl.textContent = 'Gemini に自律選択させて神経・ホルモン連動応答を生成';
@@ -1826,7 +2939,7 @@
         // 3. 現在地・詳細地域 冠水＆複合リスク算定エンジン
         // =========================================================================
         (function () {
-            let currentInfraType = 'NONE'; // NONE, COMBINAT, NPP_UPZ, NPP_PAZ
+            let currentInfraType = 'NONE';
 
             const presets = {
                 TAMANO_PORT: {
@@ -2108,18 +3221,6 @@
                 });
             });
 
-            selMuni.addEventListener('change', () => {
-                const mp = municipalityProfiles[selMuni.value];
-                if (!mp) return;
-                sElev.value = mp.elev;
-                sDist.value = mp.dist;
-                sDrain.value = mp.drain;
-                setInfraProfile(mp.infra || 'NONE', mp.infraDist || 18.0);
-                document.getElementById('geoCoordStatus').textContent =
-                    `対象エリア: ${mp.name}（基準標高 ${mp.elev.toFixed(1)}m / 水辺距離 ${mp.dist}m / 施設距離 ${mp.infraDist}km）`;
-                updateFloodCalculation();
-            });
-
             function updateExternalMapLinks(lat, lon, areaLabel) {
                 const safeLat = Number(lat || 34.49).toFixed(4);
                 const safeLon = Number(lon || 133.946).toFixed(4);
@@ -2198,30 +3299,20 @@
                 document.getElementById('quakeValLabel').textContent = quake.toFixed(2);
                 document.getElementById('infraDistLabel').textContent = `${infraDist.toFixed(1)} km`;
 
-                // 標高減衰係数 & 海岸/河川近接係数
                 const lowFactor = Math.max(0.08, Math.exp(-elev / 6.5));
                 const proximityFactor = Math.max(0.25, Math.exp(-dist / 1200));
 
-                // 内水氾濫ポテンシャル (0..1)
                 const inlandRisk = Math.min(1.0, (rain / 85) * (0.45 + (drain / 100) * 0.75) * (0.35 + lowFactor * 0.85));
-
-                // 高潮・津波・越波ポテンシャル (0..1)
                 const surgeRisk = Math.min(1.0, (tide / 180) * lowFactor * (0.4 + proximityFactor * 0.95));
 
-                // 土砂・堤防損傷・液状化の複合リスク (0..1)
                 const slopeFactor = elev > 15 ? 1.25 : 0.75;
                 const compoundRisk = Math.min(1.0, quake * (0.65 + proximityFactor * 0.3) + (rain / 110) * 0.35 * slopeFactor);
 
-                // NaTech（コンビナート・原子力発電所）複合リスク (0..1)
-                // 地震(quake)や津波/高潮(surgeRisk)が発生した際、施設距離が近いほど二次災害・防護リスクが増幅
                 const infraProximity = Math.max(0.05, Math.exp(-infraDist / 12.0));
                 const infraWeight = currentInfraType === 'NPP_PAZ' ? 1.35 : currentInfraType === 'NPP_UPZ' ? 1.05 : currentInfraType === 'COMBINAT' ? 1.15 : 0.12;
                 const natechRisk = Math.min(1.0, (0.08 + quake * 0.65 + surgeRisk * 0.45) * infraProximity * infraWeight);
 
-                // 総合複合エントロピー E_pen (0.05 .. 0.99)
                 const ePen = Math.max(0.05, Math.min(0.99, inlandRisk * 0.36 + surgeRisk * 0.28 + compoundRisk * 0.26 + natechRisk * 0.38));
-
-                // 推定浸水深 (m)
                 const estDepth = Math.max(0.0, (inlandRisk * 0.95 + surgeRisk * 1.35) * (elev < 6 ? 1.25 : 0.22));
 
                 document.getElementById('floodEpenScore').textContent = ePen.toFixed(2);
@@ -2279,7 +3370,6 @@
                     stepsEl.innerHTML = `<div class="p-2 rounded bg-slate-900/70">① 情報確認: 常時監視</div><div class="p-2 rounded bg-slate-900/70">② 移動目安: 浸水20cm前</div><div class="p-2 rounded bg-slate-900/70">③ 垂直避難: 2階以上へ</div>`;
                 }
 
-                // ① 生体計測＆防災統合版の目的関数 J へ自動同期
                 if (typeof window.syncFloodEpenToOpenLBOF === 'function') {
                     window.syncFloodEpenToOpenLBOF(ePen);
                 }
@@ -2312,7 +3402,6 @@
                 });
             });
 
-            // 現在地 GPS 取得ボタン
             document.getElementById('btnGetCurrentGps').addEventListener('click', () => {
                 const statusEl = document.getElementById('geoCoordStatus');
                 if (!navigator.geolocation) {
@@ -2385,7 +3474,7 @@
 
 アズミのフィアンセの手元に残されていた、何百年も前の旧式サロゲート（身代わりロボット）――その古いセンサーの奥底で、かつてアズミが何気なく遺した記憶の断片と「カオスコードの微弱な残響」が、分散された12の脳の断片と微かに共鳴し始めたのだ。
 
-肉体を失い、12の断片に引き裂かれてもなお消えない意識の鼓動。
+肉体を失い、12の欠片に引き裂かれてもなお消えない意識の鼓動。
 完全であるはずのクロノスの防壁に、12の亀裂が走り出す。
 失われたアズミを取り戻すため、そして世界を覆う12の支配者を打ち破るため、古いサロゲートとフィアンセの孤独な戦いが始まろうとしていた。`
                 },
@@ -2514,7 +3603,7 @@
             ];
 
             let currentIdx = 0;
-            let fontSizeStep = 0; // -1, 0, +1, +2
+            let fontSizeStep = 0;
             const fontClasses = ['text-xs sm:text-sm', 'text-sm sm:text-base', 'text-base sm:text-lg', 'text-lg sm:text-xl'];
 
             const navContainer = document.getElementById('storyChapterNav');
@@ -2582,4 +3671,4 @@
         })();
     </script>
 </body>
-</html>
+</html><
