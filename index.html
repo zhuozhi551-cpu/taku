@@ -2312,7 +2312,13 @@
             const vaultFullHistoryList = document.getElementById('vaultFullHistoryList');
 
             function bufToBase64(buf) {
-                return btoa(String.fromCharCode(...new Uint8Array(buf)));
+                const bytes = new Uint8Array(buf);
+                let binary = '';
+                const chunkSize = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+                }
+                return btoa(binary);
             }
 
             function base64ToBuf(b64) {
@@ -2340,17 +2346,26 @@
                 );
             }
 
+            let pendingSaveVault = false;
             async function saveEncryptedVaultHistory() {
-                if (!isVaultUnlocked || !activeVaultCryptoKey || isSavingVault) return;
+                if (!isVaultUnlocked || !activeVaultCryptoKey) return;
+                if (isSavingVault) {
+                    pendingSaveVault = true;
+                    return;
+                }
                 isSavingVault = true;
                 try {
-                    const iv = crypto.getRandomValues(new Uint8Array(12));
-                    const plainBytes = new TextEncoder().encode(JSON.stringify(neuroChatHistory));
-                    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, activeVaultCryptoKey, plainBytes);
-                    localStorage.setItem(STORAGE_KEY_VAULT_CIPHER, JSON.stringify({
-                        iv: bufToBase64(iv.buffer),
-                        data: bufToBase64(cipherBuf)
-                    }));
+                    do {
+                        pendingSaveVault = false;
+                        const iv = crypto.getRandomValues(new Uint8Array(12));
+                        const plainBytes = new TextEncoder().encode(JSON.stringify(neuroChatHistory));
+                        const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, activeVaultCryptoKey, plainBytes);
+                        localStorage.setItem(STORAGE_KEY_VAULT_CIPHER, JSON.stringify({
+                            iv: bufToBase64(iv.buffer),
+                            data: bufToBase64(cipherBuf),
+                            totalMessages: neuroChatHistory.length
+                        }));
+                    } while (pendingSaveVault && isVaultUnlocked && activeVaultCryptoKey);
                 } catch (e) {
                 } finally {
                     isSavingVault = false;
@@ -2533,7 +2548,12 @@
             }
 
             if (lockVaultBtn) {
-                lockVaultBtn.addEventListener('click', () => {
+                lockVaultBtn.addEventListener('click', async () => {
+                    if (isVaultUnlocked && activeVaultCryptoKey) {
+                        isSavingVault = false;
+                        await saveEncryptedVaultHistory();
+                        await saveEncryptedMemoryBox();
+                    }
                     isVaultUnlocked = false;
                     activeVaultCryptoKey = null;
                     neuroChatHistory = [];
@@ -2541,7 +2561,7 @@
                     updateTurnBadge();
                     syncVaultLockUI();
                     renderMemoryBox();
-                    replyEl.textContent = '秘密の記録ルームとGemini記憶箱をロックしました。再度パスワードを入力するとすべての記憶にアクセスできます。';
+                    replyEl.textContent = '秘密の記録ルームとGemini記憶箱の全履歴を暗号化保存してロックしました。再度パスワードを入力するとすべての記憶にアクセスできます。';
                     metaEl.textContent = '🔒 ルーム＆記憶箱ロック済';
                 });
             }
@@ -3671,4 +3691,4 @@
         })();
     </script>
 </body>
-</html><
+</html>
