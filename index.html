@@ -2099,7 +2099,27 @@
             }
 
             async function requestGeminiCloud(payload, keyToUse) {
-                const candidateModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+                // まず API キーで利用可能な最新モデル一覧（generateContent対応）を動的に取得して HTTP 404 を完全回避
+                let dynamicModels = [];
+                try {
+                    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(keyToUse)}`);
+                    if (listRes.ok) {
+                        const listData = await listRes.json();
+                        const available = (listData.models || [])
+                            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                            .map(m => String(m.name || '').replace(/^models\//, ''))
+                            .filter(name => name.includes('gemini') && !name.includes('embedding') && !name.includes('vision') && !name.includes('image') && !name.includes('tts'));
+
+                        // 最新の flash 系 → pro 系の優先順位で並べる
+                        const flashModels = available.filter(n => n.includes('flash')).sort().reverse();
+                        const proModels = available.filter(n => n.includes('pro')).sort().reverse();
+                        const otherModels = available.filter(n => !n.includes('flash') && !n.includes('pro'));
+                        dynamicModels = [...flashModels, ...proModels, ...otherModels];
+                    }
+                } catch (e) {}
+
+                const fallbackDefaults = ['gemini-3-flash-preview', 'gemini-3.0-flash', 'gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+                const candidateModels = [...new Set([...dynamicModels, ...fallbackDefaults])];
                 let lastError = null;
 
                 for (const modelName of candidateModels) {
