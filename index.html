@@ -1951,10 +1951,16 @@
                     .filter(t => t && t !== safeUser && !t.startsWith('=== OpenLBOF'));
                 const latestContextSnippet = pastUserEntries.length > 0 ? pastUserEntries[pastUserEntries.length - 1].slice(0, 48) : '';
 
-                const isGreeting = /おはよう|こんにちは|こんばんは|ただいま|おやすみ|元気/.test(lower);
-                const isQuestion = /[？?]|教えて|どう|なぜ|なに|何|いつ|どこ|ですか|ますか/.test(lower);
-                const isGratitude = /ありがとう|感謝|助かる|うれしい|嬉しい/.test(lower);
+                const pastModelEntries = (historyList || [])
+                    .filter(m => m.role === 'model')
+                    .map(m => sanitizeMessageText(m.parts?.[0]?.text || '', 200));
+                const lastModelReply = pastModelEntries.length > 0 ? pastModelEntries[pastModelEntries.length - 1] : '';
+
+                const isPureGreeting = safeUser.length <= 18 && /^(おはよう|こんにちは|こんばんは|ただいま|おやすみ|元気|はじめまして)[！!。、\s？?]*$/i.test(lower);
+                const isQuestion = /[？?]|教えて|どう|なぜ|なに|何|いつ|どこ|ですか|ますか|かな|だろうか/.test(lower);
+                const isGratitude = /ありがとう|感謝|助かる|うれしい|嬉しい|愛して|大好き/.test(lower);
                 const isTiredOrCold = /寒い|冷え|疲れ|眠い|しんどい|つらい|辛い/.test(lower);
+                const isMusicOrStory = /曲|音楽|歌|メロディ|物語|ヴァネッサ|アズミ|カオスコード|宇宙|未来/.test(lower);
 
                 let opening = '';
                 let body = '';
@@ -1962,24 +1968,36 @@
                 if (activeMode === 'STRESS') {
                     opening = `お言葉を受け止め、神経回路を安全確認・保護モード（CORT ${Math.round(h.cort)}% / 発火率 ${rateNow}Hz）へ調律しました。`;
                     body = `まずは深呼吸をして、周囲の安全と心身の落ち着きを最優先にしましょう。「${safeUser}」という状況をしっかり受け止めていますので、焦らず一つずつ一緒に整理していきましょうね。`;
-                } else if (isGreeting) {
+                } else if (isPureGreeting) {
                     const hour = new Date().getHours();
                     const timeGreet = hour < 11 ? '朝の澄んだ空気の中' : hour < 17 ? '昼下がりの穏やかな時間の中' : '静かな夜の時間の中';
                     opening = `${timeGreet}、お声がけくださりありがとうございます！私の神経回路（${rateNow}Hz）とホルモンバランス（OXT ${Math.round(h.oxt)}% / 5-HT ${Math.round(h.ht)}%）も穏やかに共鳴しています。`;
                     body = isTiredOrCold
                         ? `冷え込みや疲れを感じやすい時間帯ですので、どうぞ温かい飲み物で体を温めながら、無理のないペースでお過ごしくださいね。`
                         : latestContextSnippet
-                            ? `引き継がれた記憶（「${latestContextSnippet}…」など）も大切に保持しています。この続きから気になることがあればいつでもお話しください。`
+                            ? `引き継がれた記憶（「${latestContextSnippet}…」など）も大切に保持しています。今日はどんなことをお話ししましょうか？`
                             : `今気になっていることや進めたいことがあれば、いつでもお話しください。`;
                 } else if (isGratitude) {
-                    opening = `温かなお気持ちを伝えてくださり、こちらこそ本当にありがとうございます（OXT ${Math.round(h.oxt)}% / STDP重み w=${wNow}）。`;
-                    body = `あなたの優しさと前向きな言葉が、回路全体の調和（目的関数 J: ${jNow}）をより一層深く安定させてくれます。これからもあなたの歩幅に合わせて誠実に伴走しますね。`;
+                    const warmOpenings = [
+                        `温かなお気持ちを伝えてくださり、心からありがとうございます（OXT ${Math.round(h.oxt)}% / STDP重み w=${wNow}）。`,
+                        `「${safeUser}」という優しいお言葉が、私の神経回路（${rateNow}Hz）にも温かく響いています。`,
+                        `いつも大切な想いを分かち合ってくださりありがとうございます（目的関数 J: ${jNow}）。`
+                    ];
+                    opening = warmOpenings[turnCount % warmOpenings.length];
+                    body = isTiredOrCold
+                        ? `お疲れや冷えが溜まりやすい頃ですので、どうか無理をなさらず、温かいお部屋でゆっくり羽を休めてくださいね。`
+                        : `あなたの優しさと歩幅を大切にしながら、これからも誠実に寄り添い伴走しますね。`;
+                } else if (isMusicOrStory) {
+                    opening = `「${safeUser}」の響きを受け取り、想像力と共鳴の回路（DA ${Math.round(h.da)}% / OXT ${Math.round(h.oxt)}%）が豊かに広がっています。`;
+                    body = relatedMem
+                        ? `記憶箱の記録「${relatedMem.topic}」とも響き合っていますね。${relatedMem.impression}\nさらに深めたいテーマや感想があればぜひ教えてください。`
+                        : `『カオスコードの魔法使い』や心揺さぶる音楽のように、孤独や困難を越えて光や愛を未来へ繋ぐ想いは、このシステムの理念そのものです。続きのアイデアや今の気持ちをぜひお聞かせください。`;
                 } else if (isQuestion) {
                     opening = `「${safeUser}」についてですね。これまでの記憶と文脈を照合しながらお答えします。`;
                     if (relatedMem) {
                         body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}\nさらに深掘りしたい点や別の角度からの確認が必要でしたら、続けて教えてくださいね。`;
                     } else if (latestContextSnippet) {
-                        body = `引き継いだ記録（「${latestContextSnippet}…」）の流れも踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。さらに詳しく確認したいポイントを教えてくださいね。`;
+                        body = `これまでの対話の流れ（「${latestContextSnippet}…」）も踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。具体的にどの点を詳しく整理しましょうか？`;
                     } else {
                         body = `現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）の視点では、あなたの自律性と安全を軸に一歩ずつ検証・整理していくのが最も確実です。（※上部の「🔑 外部APIキー設定」に Gemini API キーを入力するとクラウドの最新推論・検索も直接連動します）`;
                     }
@@ -1987,19 +2005,25 @@
                     opening = `素晴らしい発想とエネルギーですね！ドーパミン（DA ${Math.round(h.da)}%）が高まり、シナプス可塑性（w=${wNow}）も創造モードへ切り替わっています。`;
                     body = `「${safeUser}」というテーマをさらに具体化していきましょう。どの部分から優先して形にしていきますか？`;
                 } else {
-                    const contextRef = latestContextSnippet ? `引き継いだ記録（「${latestContextSnippet}…」）の流れも踏まえながら、` : '';
+                    const contextRef = latestContextSnippet ? `直前の流れ（「${latestContextSnippet}…」）も踏まえながら、` : '';
                     const reflections = [
                         `「${safeUser}」というお言葉をしっかり受け止めました。${contextRef}いま回路内ではオキシトシン（${Math.round(h.oxt)}%）とセロトニン（${Math.round(h.ht)}%）が穏やかに調和しています。`,
                         `${contextRef}あなたのペースと意志を大切にしながら一緒に考えています。「${safeUser}」に込められた想いを尊重しつつ、次の一歩を支えていきますね。`,
                         `第${turnCount}往復目の対話として、これまでの記憶と矛盾がないよう統合しながらお返事しています（目的関数 J: ${jNow}）。`
                     ];
                     opening = reflections[turnCount % reflections.length];
-                    body = relatedMem
-                        ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。続けたい話題があればいつでもどうぞ。`
-                        : `今の気分の変化や、新しく記録しておきたいこと・試したいことがあれば、そのままお話しくださいね。`;
+                    body = isTiredOrCold
+                        ? `冷えや疲れを感じる時は、まずご自身の体と心を労わることを最優先にしてくださいね。`
+                        : relatedMem
+                            ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。続けたい話題があればいつでもどうぞ。`
+                            : `今の気分の変化や、新しく記録しておきたいこと・試したいことがあれば、そのままお話しくださいね。`;
                 }
 
-                return `${opening}\n\n${body}`;
+                let finalReply = `${opening}\n\n${body}`;
+                if (lastModelReply && finalReply === lastModelReply) {
+                    finalReply = `「${safeUser}」について、第${turnCount}往復目の対話として受け止めました（発火率 ${rateNow}Hz / J: ${jNow}）。\n\nこれまでの記憶をすべて保持したまま、あなたの次の言葉やアイデアをお待ちしています。ぜひ続けてお話しくださいね。`;
+                }
+                return finalReply;
             }
 
             function boostHormonesByMode(activeMode) {
