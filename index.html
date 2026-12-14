@@ -2098,12 +2098,13 @@
             }
 
             async function requestGeminiCloud(payload, keyToUse) {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(keyToUse)}`;
-                const backoffs = [800, 1600];
+                const candidateModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+                let lastError = null;
 
-                for (let i = 0; i <= backoffs.length; i++) {
+                for (const modelName of candidateModels) {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(keyToUse)}`;
                     const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 15000);
+                    const timeoutId = setTimeout(() => controller.abort(), 18000);
                     try {
                         const res = await fetch(url, {
                             method: 'POST',
@@ -2113,22 +2114,17 @@
                         });
                         clearTimeout(timeoutId);
                         if (!res.ok) {
-                            if ((res.status === 429 || res.status >= 500) && i < backoffs.length) {
-                                await new Promise((r) => setTimeout(r, backoffs[i]));
-                                continue;
-                            }
-                            throw new Error(`HTTP ${res.status}`);
+                            const errBody = await res.text().catch(() => '');
+                            lastError = new Error(`${modelName}: HTTP ${res.status} ${errBody.slice(0, 80)}`);
+                            continue;
                         }
                         return await res.json();
                     } catch (err) {
                         clearTimeout(timeoutId);
-                        if (i < backoffs.length) {
-                            await new Promise((r) => setTimeout(r, backoffs[i]));
-                            continue;
-                        }
-                        throw err;
+                        lastError = err;
                     }
                 }
+                throw lastError || new Error('All Gemini models failed');
             }
 
             const formEl = document.getElementById('neuroGeminiForm');
@@ -3068,10 +3064,13 @@
                         const updatedTier = buildHierarchicalMemoryContext(neuroChatHistory).tierLabel;
                         const localTag = localMatchedMem ? '📦記憶箱の感想から参照' : updatedTier;
                         const fallbackReasonNote = !activeApiKey
-                            ? 'APIキー未設定のためローカル対話'
-                            : `通信切替:${sanitizeMessageText(geminiErr?.message || 'Fallback', 30)}`;
-                        replyEl.textContent = fallbackText;
-                        metaEl.textContent = `ローカル統合共鳴 [${fallbackReasonNote}] (${localTag}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
+                            ? 'APIキー未設定のためローカル簡易モード'
+                            : `API接続エラー:${sanitizeMessageText(geminiErr?.message || 'Fallback', 60)}`;
+                        const guidanceHeader = !activeApiKey
+                            ? '【※ 現在「ローカル簡易モード」で動作中です】\n以前のような本物のGeminiとの自由で豊かな会話（ヒトナー等の文脈理解）を行うには、右上の「🔑 外部APIキー設定」ボタンを押して Google Gemini API キーを入力・保存してください。\n\n'
+                            : `【※ クラウドGeminiへの接続に失敗したためローカル簡易モードへ切り替わりました（${fallbackReasonNote}）】\nAPIキーが正しく入力されているか「🔑 外部APIキー設定」をご確認ください。\n\n`;
+                        replyEl.textContent = guidanceHeader + fallbackText;
+                        metaEl.textContent = `ローカル簡易モード [${fallbackReasonNote}] (${localTag}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
                     }
                 } finally {
                     submitEl.disabled = false;
