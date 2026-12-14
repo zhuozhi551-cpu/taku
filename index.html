@@ -427,17 +427,17 @@
             </div>
 
             <!-- 任意APIキー設定ドロワー（GitHub Pages等の静的公開環境用） -->
-            <div id="apiKeyConfigDrawer" class="hidden p-3.5 rounded-xl bg-slate-950/95 border border-cyan-500/35 space-y-2 text-xs">
+            <div id="apiKeyConfigDrawer" class="p-3.5 rounded-xl bg-slate-950/95 border border-cyan-500/45 space-y-2 text-xs">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <span class="font-bold text-cyan-300">Google Gemini API キー（任意・ブラウザ内ローカル保存）</span>
-                    <span id="apiKeyStatusBadge" class="font-mono text-[11px] text-emerald-300">未設定：ローカル自律共鳴エンジン（通信エラーなし）で稼働中</span>
+                    <span class="font-bold text-cyan-300">🔑 Google Gemini API キー設定（本物のGeminiと会話するために必要です）</span>
+                    <span id="apiKeyStatusBadge" class="font-mono text-[11px] text-amber-300">未設定：下の欄に API キーを入力して「保存して適用」を押してください</span>
                 </div>
-                <p class="text-[11px] text-slate-400">
-                    ※ APIキー未入力でも「ローカル自律共鳴エンジン」が文脈・時間帯・神経ホルモン状態を解析して即座に応答します。Google AI Studio の APIキーを入力するとクラウドの Gemini モデルへ直接接続します。
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                    ※ 以前の46往復目までのように本物のGeminiと自由に会話するには、Google AI Studio の API キー（<code>AIzaSy...</code>）をここに入力して保存してください。
                 </p>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input id="customGeminiApiKeyInput" type="password" placeholder="AIzaSy...（空欄のままでも動作します）" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400">
-                    <button id="saveGeminiApiKeyBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs transition">
+                    <input id="customGeminiApiKeyInput" type="password" placeholder="ここに AIzaSy... で始まる Gemini API キーを貼り付け" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-cyan-500/50 text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400">
+                    <button id="saveGeminiApiKeyBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition">
                         保存して適用
                     </button>
                     <button id="clearGeminiApiKeyBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
@@ -1797,11 +1797,13 @@
                 if (apiKeyInput) apiKeyInput.value = savedApiKey;
                 if (apiStatusBadge) {
                     if (savedApiKey) {
-                        apiStatusBadge.textContent = '✓ 外部 Gemini API キー設定済（クラウド連成モード）';
-                        apiStatusBadge.className = 'font-mono text-[11px] text-cyan-300';
+                        apiStatusBadge.textContent = '✓ 外部 Gemini API キー設定済（本物のクラウドGeminiと接続中）';
+                        apiStatusBadge.className = 'font-mono text-[11px] text-emerald-300 font-bold';
+                        if (apiDrawer) apiDrawer.classList.add('hidden');
                     } else {
-                        apiStatusBadge.textContent = '未設定：ローカル自律共鳴エンジン（通信エラーなし）で稼働中';
-                        apiStatusBadge.className = 'font-mono text-[11px] text-emerald-300';
+                        apiStatusBadge.textContent = '⚠ APIキー未設定：本物のGeminiと会話するにはキーを入力してください';
+                        apiStatusBadge.className = 'font-mono text-[11px] text-amber-300 font-bold';
+                        if (apiDrawer) apiDrawer.classList.remove('hidden');
                     }
                 }
             }
@@ -1936,10 +1938,10 @@
                 const safeUser = sanitizeMessageText(userText, 220);
                 const lower = safeUser.toLowerCase();
                 const h = sim.hormones;
-                const jNow = document.getElementById('jScoreDisplay').textContent;
+                const turnCount = Math.floor((historyList || []).length / 2) + 1;
                 const rateNow = sim.firingRate.toFixed(1);
                 const wNow = sim.weight.toFixed(3);
-                const turnCount = Math.floor((historyList || []).length / 2) + 1;
+                const jNow = document.getElementById('jScoreDisplay')?.textContent || '+0.68';
 
                 const relatedMem = geminiMemoryBox.find(item =>
                     safeUser.includes(item.topic) || (item.keywords || []).some(k => k.length >= 2 && safeUser.includes(k))
@@ -1949,9 +1951,8 @@
                     .filter(m => m.role === 'user')
                     .map(m => sanitizeMessageText(m.parts?.[0]?.text || '', 260).replace(/^【引き継ぎメモ[^】]*】\s*/, '').replace(/\n+/g, ' '))
                     .filter(t => t && t !== safeUser && !t.startsWith('=== OpenLBOF'));
-                const latestContextSnippet = pastUserEntries.length > 0 ? pastUserEntries[pastUserEntries.length - 1].slice(0, 65) : '';
+                const latestContextSnippet = pastUserEntries.length > 0 ? pastUserEntries[pastUserEntries.length - 1].slice(0, 60) : '';
 
-                // 全往復履歴・記憶箱・ページ内直接記録から過去の固有名詞・話題・文脈を横断検索
                 const queryTokens = safeUser
                     .replace(/[、。！？!?「」『』（）()\s・/]+/g, ' ')
                     .split(' ')
@@ -1960,7 +1961,7 @@
                 const matchedHistorySnippets = [];
                 const allSearchableTexts = [
                     ...pastUserEntries,
-                    ...geminiMemoryBox.map(m => `【記憶箱:${m.topic}】${m.impression}`),
+                    ...geminiMemoryBox.map(m => `${m.topic}：${m.impression}`),
                     ...(embeddedRecordsStore ? Array.from(embeddedRecordsStore.children).map(el => el.textContent || '') : [])
                 ];
 
@@ -3064,13 +3065,10 @@
                         const updatedTier = buildHierarchicalMemoryContext(neuroChatHistory).tierLabel;
                         const localTag = localMatchedMem ? '📦記憶箱の感想から参照' : updatedTier;
                         const fallbackReasonNote = !activeApiKey
-                            ? 'APIキー未設定のためローカル簡易モード'
-                            : `API接続エラー:${sanitizeMessageText(geminiErr?.message || 'Fallback', 60)}`;
-                        const guidanceHeader = !activeApiKey
-                            ? '【※ 現在「ローカル簡易モード」で動作中です】\n以前のような本物のGeminiとの自由で豊かな会話（ヒトナー等の文脈理解）を行うには、右上の「🔑 外部APIキー設定」ボタンを押して Google Gemini API キーを入力・保存してください。\n\n'
-                            : `【※ クラウドGeminiへの接続に失敗したためローカル簡易モードへ切り替わりました（${fallbackReasonNote}）】\nAPIキーが正しく入力されているか「🔑 外部APIキー設定」をご確認ください。\n\n`;
-                        replyEl.textContent = guidanceHeader + fallbackText;
-                        metaEl.textContent = `ローカル簡易モード [${fallbackReasonNote}] (${localTag}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
+                            ? 'APIキー未設定'
+                            : `接続エラー:${sanitizeMessageText(geminiErr?.message || 'Fallback', 50)}`;
+                        replyEl.textContent = fallbackText;
+                        metaEl.textContent = `ローカル応答 (${fallbackReasonNote}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
                     }
                 } finally {
                     submitEl.disabled = false;
