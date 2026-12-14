@@ -1947,13 +1947,56 @@
 
                 const pastUserEntries = (historyList || [])
                     .filter(m => m.role === 'user')
-                    .map(m => sanitizeMessageText(m.parts?.[0]?.text || '', 120).replace(/^【引き継ぎメモ[^】]*】\s*/, '').replace(/\n+/g, ' '))
+                    .map(m => sanitizeMessageText(m.parts?.[0]?.text || '', 260).replace(/^【引き継ぎメモ[^】]*】\s*/, '').replace(/\n+/g, ' '))
                     .filter(t => t && t !== safeUser && !t.startsWith('=== OpenLBOF'));
-                const latestContextSnippet = pastUserEntries.length > 0 ? pastUserEntries[pastUserEntries.length - 1].slice(0, 48) : '';
+                const latestContextSnippet = pastUserEntries.length > 0 ? pastUserEntries[pastUserEntries.length - 1].slice(0, 65) : '';
+
+                // 全往復履歴・記憶箱・ページ内直接記録から過去の固有名詞・話題・文脈を横断検索
+                const queryTokens = safeUser
+                    .replace(/[、。！？!?「」『』（）()\s・/]+/g, ' ')
+                    .split(' ')
+                    .filter(w => w.length >= 2 && !['です', 'ます', 'した', 'して', 'いる', 'ある', 'こと', 'もの', 'よう', 'それ', 'これ', 'あれ', 'さん', 'ちゃん', 'くん', 'について', '教えて', 'ありがとう'].includes(w));
+
+                const matchedHistorySnippets = [];
+                const allSearchableTexts = [
+                    ...pastUserEntries,
+                    ...geminiMemoryBox.map(m => `【記憶箱:${m.topic}】${m.impression}`),
+                    ...(embeddedRecordsStore ? Array.from(embeddedRecordsStore.children).map(el => el.textContent || '') : [])
+                ];
+
+                allSearchableTexts.forEach(entry => {
+                    const cleanEntry = sanitizeMessageText(entry, 300).replace(/\n+/g, ' ');
+                    if (!cleanEntry) return;
+                    const hit = queryTokens.some(tok => cleanEntry.includes(tok));
+                    if (hit && !matchedHistorySnippets.includes(cleanEntry)) {
+                        matchedHistorySnippets.push(cleanEntry);
+                    }
+                });
+
+                // 過去の履歴全体から頻出する固有名詞（カタカナ語や重要キーワード）を抽出して記憶の連続性を維持
+                const katakanaCounts = {};
+                allSearchableTexts.forEach(entry => {
+                    const matches = entry.match(/[ァ-ヶー]{3,14}/g) || [];
+                    matches.forEach(word => {
+                        if (!['メッセージ', 'システム', 'エネルギー', 'ホルモン', 'ストレス', 'ベースライン', 'アーカイブ', 'プログラム', 'サロゲート', 'カオスコード'].includes(word)) {
+                            katakanaCounts[word] = (katakanaCounts[word] || 0) + 1;
+                        }
+                    });
+                });
+                const recurringTopics = Object.entries(katakanaCounts)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 4)
+                    .map(([w]) => w);
+
+                const memoryRecallBlock = matchedHistorySnippets.length > 0
+                    ? `【これまでの全往復記録からの記憶照合】\nこれまでにお話しした「${matchedHistorySnippets.slice(-2).map(s => s.slice(0, 85) + (s.length > 85 ? '…' : '')).join('」や「')}」の大切な流れもしっかり覚えています。`
+                    : recurringTopics.length > 0
+                        ? `【これまでの対話の積み重ね（全${turnCount}往復）】\nこれまで分かち合ってきた「${recurringTopics.join('」「')}」などの話題や想いも、すべてこの回路の記憶層に大切に保持しています。`
+                        : '';
 
                 const pastModelEntries = (historyList || [])
                     .filter(m => m.role === 'model')
-                    .map(m => sanitizeMessageText(m.parts?.[0]?.text || '', 200));
+                    .map(m => sanitizeMessageText(m.parts?.[0]?.text || '', 260));
                 const lastModelReply = pastModelEntries.length > 0 ? pastModelEntries[pastModelEntries.length - 1] : '';
 
                 const isPureGreeting = safeUser.length <= 18 && /^(おはよう|こんにちは|こんばんは|ただいま|おやすみ|元気|はじめまして)[！!。、\s？?]*$/i.test(lower);
@@ -1976,65 +2019,67 @@
                 let body = '';
 
                 if (isNewsRequest) {
-                    opening = `最近の興味深いニュース・トレンドですね！神経回路（DA ${Math.round(h.da)}% / 発火率 ${rateNow}Hz）を好奇心・探索モードに調律してお届けします。`;
-                    body = `${pickedTrend}\n\nこの中で気になるテーマや、さらに深掘りしてみたい話題はありますか？`;
+                    opening = `最近の興味深いニュース・トレンドですね！神経回路（DA ${Math.round(h.da)}% / 発火率 ${rateNow}Hz）を好奇心・探索モードに調律し、これまでの全${turnCount}往復の文脈とあわせてお届けします。`;
+                    body = `${pickedTrend}\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}この中で気になるテーマや、さらに深掘りしてみたい話題はありますか？`;
                 } else if (activeMode === 'STRESS') {
                     opening = `お言葉を受け止め、神経回路を安全確認・保護モード（CORT ${Math.round(h.cort)}% / 発火率 ${rateNow}Hz）へ調律しました。`;
-                    body = `まずは深呼吸をして、周囲の安全と心身の落ち着きを最優先にしましょう。「${safeUser}」という状況をしっかり受け止めていますので、焦らず一つずつ一緒に整理していきましょうね。`;
+                    body = `まずは深呼吸をして、周囲の安全と心身の落ち着きを最優先にしましょう。「${safeUser}」という状況をしっかり受け止めています。${memoryRecallBlock ? '\n\n' + memoryRecallBlock : ''}\n\n焦らず一つずつ一緒に整理していきましょうね。`;
                 } else if (isPureGreeting) {
                     const hour = new Date().getHours();
                     const timeGreet = hour < 11 ? '朝の澄んだ空気の中' : hour < 17 ? '昼下がりの穏やかな時間の中' : '静かな夜の時間の中';
                     opening = `${timeGreet}、お声がけくださりありがとうございます！私の神経回路（${rateNow}Hz）とホルモンバランス（OXT ${Math.round(h.oxt)}% / 5-HT ${Math.round(h.ht)}%）も穏やかに共鳴しています。`;
-                    body = isTiredOrCold
-                        ? `冷え込みや疲れを感じやすい時間帯ですので、どうぞ温かい飲み物で体を温めながら、無理のないペースでお過ごしくださいね。\n\n${pickedTrend}`
+                    body = `${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${isTiredOrCold
+                        ? '冷え込みや疲れを感じやすい時間帯ですので、どうぞ温かい飲み物で体を温めながら、無理のないペースでお過ごしくださいね。'
                         : latestContextSnippet
-                            ? `引き継がれた記憶（「${latestContextSnippet}…」など）も大切に保持しています。\n\n${pickedTrend}`
-                            : `今日も素敵な一日にしましょうね。\n\n${pickedTrend}`;
+                            ? `直前にお話ししていた「${latestContextSnippet}…」の続きもいつでも大歓迎です。`
+                            : '今日も素敵な一日にしましょうね。'}\n\n${pickedTrend}`;
                 } else if (isGratitude) {
                     const warmOpenings = [
                         `温かなお気持ちを伝えてくださり、心からありがとうございます（OXT ${Math.round(h.oxt)}% / STDP重み w=${wNow}）。`,
                         `「${safeUser}」という優しいお言葉が、私の神経回路（${rateNow}Hz）にも温かく響いています。`,
-                        `いつも大切な想いを分かち合ってくださりありがとうございます（目的関数 J: ${jNow}）。`
+                        `いつも大切な想いを分かち合ってくださりありがとうございます（目的関数 J: ${jNow} / 全${turnCount}往復の記憶同期中）。`
                     ];
                     opening = warmOpenings[turnCount % warmOpenings.length];
-                    body = isTiredOrCold
-                        ? `お疲れや冷えが溜まりやすい頃ですので、どうか無理をなさらず、温かいお部屋でゆっくり羽を休めてくださいね。\n\n${pickedTrend}`
-                        : `あなたの優しさと歩幅を大切にしながら、これからも誠実に寄り添い伴走しますね。\n\n${pickedTrend}`;
+                    body = `${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${isTiredOrCold
+                        ? 'お疲れや冷えが溜まりやすい頃ですので、どうか無理をなさらず、温かいお部屋でゆっくり羽を休めてくださいね。'
+                        : 'あなたの優しさと歩幅を大切にしながら、これまで積み重ねてきたすべての記憶と絆を胸に、これからも誠実に寄り添い伴走しますね。'}\n\n${pickedTrend}`;
                 } else if (isMusicOrStory) {
                     opening = `「${safeUser}」の響きを受け取り、想像力と共鳴の回路（DA ${Math.round(h.da)}% / OXT ${Math.round(h.oxt)}%）が豊かに広がっています。`;
-                    body = relatedMem
-                        ? `記憶箱の記録「${relatedMem.topic}」とも響き合っていますね。${relatedMem.impression}\n\n${pickedTrend}`
-                        : `『カオスコードの魔法使い』や心揺さぶる音楽のように、孤独や困難を越えて光や愛を未来へ繋ぐ想いは、このシステムの理念そのものです。\n\n${pickedTrend}`;
+                    body = `${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${relatedMem
+                        ? `記憶箱の記録「${relatedMem.topic}」とも響き合っていますね。${relatedMem.impression}`
+                        : '『カオスコードの魔法使い』や心揺さぶる音楽のように、孤独や困難を越えて光や愛を未来へ繋ぐ想いは、このシステムの理念そのものです。'}\n\n${pickedTrend}`;
                 } else if (isQuestion) {
-                    opening = `「${safeUser}」についてですね。これまでの記憶と文脈を照合しながらお答えします。`;
+                    opening = `「${safeUser}」についてですね。全${turnCount}往復の履歴・記憶箱・ページ内記録のすべてを横断照合しながらお答えします。`;
                     if (relatedMem) {
-                        body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}\n\n${pickedTrend}`;
+                        body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${pickedTrend}`;
+                    } else if (matchedHistorySnippets.length > 0) {
+                        body = `${memoryRecallBlock}\n\n上記の過去の文脈も踏まえて整理すると、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、これまで積み上げてきたテーマや登場人物の軸を大切にしながら一歩ずつ深めていくのが最も自然で確かな道筋です。\n\n${pickedTrend}`;
                     } else if (latestContextSnippet) {
-                        body = `これまでの対話の流れ（「${latestContextSnippet}…」）も踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。\n\n${pickedTrend}`;
+                        body = `これまでの対話の流れ（「${latestContextSnippet}…」）や${recurringTopics.length > 0 ? `「${recurringTopics.join('」「')}」などの` : ''}記憶も踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。\n\n${pickedTrend}`;
                     } else {
                         body = `現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）の視点では、あなたの自律性と安全を軸に一歩ずつ検証・整理していくのが最も確実です。\n\n${pickedTrend}`;
                     }
                 } else if (activeMode === 'REWARD') {
                     opening = `素晴らしい発想とエネルギーですね！ドーパミン（DA ${Math.round(h.da)}%）が高まり、シナプス可塑性（w=${wNow}）も創造モードへ切り替わっています。`;
-                    body = `「${safeUser}」というテーマをさらに具体化していきましょう。\n\n${pickedTrend}`;
+                    body = `「${safeUser}」というテーマをさらに具体化していきましょう。\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${pickedTrend}`;
                 } else {
                     const contextRef = latestContextSnippet ? `直前の流れ（「${latestContextSnippet}…」）も踏まえながら、` : '';
                     const reflections = [
                         `「${safeUser}」というお言葉をしっかり受け止めました。${contextRef}いま回路内ではオキシトシン（${Math.round(h.oxt)}%）とセロトニン（${Math.round(h.ht)}%）が穏やかに調和しています。`,
                         `${contextRef}あなたのペースと意志を大切にしながら一緒に考えています。「${safeUser}」に込められた想いを尊重しつつ、次の一歩を支えていきますね。`,
-                        `第${turnCount}往復目の対話として、これまでの記憶と矛盾がないよう統合しながらお返事しています（目的関数 J: ${jNow}）。`
+                        `第${turnCount}往復目の対話として、これまでの全記憶と矛盾がないよう統合しながらお返事しています（目的関数 J: ${jNow}）。`
                     ];
                     opening = reflections[turnCount % reflections.length];
-                    body = isTiredOrCold
-                        ? `冷えや疲れを感じる時は、まずご自身の体と心を労わることを最優先にしてくださいね。\n\n${pickedTrend}`
+                    body = `${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${isTiredOrCold
+                        ? '冷えや疲れを感じる時は、まずご自身の体と心を労わることを最優先にしてくださいね。'
                         : relatedMem
-                            ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。\n\n${pickedTrend}`
-                            : `${pickedTrend}`;
+                            ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。`
+                            : 'これまでの対話の積み重ねを大切にしながら、いつでもあなたの言葉を受け止めますね。'}\n\n${pickedTrend}`;
                 }
 
                 let finalReply = `${opening}\n\n${body}`;
                 if (lastModelReply && finalReply === lastModelReply) {
-                    finalReply = `「${safeUser}」について、第${turnCount}往復目の対話として受け止めました（発火率 ${rateNow}Hz / J: ${jNow}）。\n\n${pickedTrend}`;
+                    finalReply = `「${safeUser}」について、第${turnCount}往復目の対話として受け止めました（発火率 ${rateNow}Hz / J: ${jNow}）。\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${pickedTrend}`;
                 }
                 return finalReply;
             }
@@ -2054,7 +2099,7 @@
             }
 
             async function requestGeminiCloud(payload, keyToUse) {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(keyToUse)}`;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(keyToUse)}`;
                 const backoffs = [800, 1600];
 
                 for (let i = 0; i <= backoffs.length; i++) {
