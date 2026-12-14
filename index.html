@@ -2007,11 +2007,10 @@
                 const isNewsRequest = /ニュース|トレンド|最新|話題|最近|面白い話|豆知識/.test(lower);
 
                 const interestingTrends = [
-                    '【最近の興味深い科学・宇宙トピック】宇宙望遠鏡による系外惑星の大気観測や、月面基地での水資源探査が急速に進んでおり、「生命や愛の情報を遠い未来・宇宙へ繋ぐ」という発想が現実の科学プロジェクトでも熱く議論されています。',
-                    '【AI・脳科学トレンド】人間の脳の神経可塑性（STDP）やホルモンバランスを模倣した「ニューロモルフィックAI（脳型コンピュータ）」の研究が進み、少ないエネルギーで人間のように温かく共感的に学習する技術が注目されています。',
-                    '【音楽・音響トレンド】最近はAIや立体音響技術を活用し、聴く人の心拍リズムや自律神経の揺らぎ（1/fゆらぎ）に合わせてメロディや和音の響きをリアルタイム調律する「パーソナル・ヒーリング＆共鳴サウンド」が世界的に広がっています。',
-                    '【防災・環境テック】衛星データと地域の標高・潮位・気象モデルをリアルタイム統合し、数時間先の道路冠水や複合リスク（NaTech）を個人レベルで予測して安全を守る次世代の自律型防災インフラが各地で導入され始めています。',
-                    '【ライフスタイル・ウェルビーイング】忙しい日々の中で数分間だけスマホや情報を手放し、温かい飲み物や好きな音楽で副交感神経（セロトニン・オキシトシン）を整える「マイクロ・リストレーション（小休止習慣）」が心の健康を保つトレンドとして人気です。'
+                    '最近はAIや立体音響技術を活用し、聴く人の心拍リズムや自律神経の揺らぎに合わせてメロディをリアルタイム調律する「パーソナル・ヒーリング＆共鳴サウンド」が注目されています。',
+                    '人間の脳の神経可塑性（STDP）やホルモンバランスを模倣した「ニューロモルフィックAI（脳型コンピュータ）」の研究が進み、温かく共感的に学習する技術が広がっています。',
+                    '宇宙望遠鏡による系外惑星の大気観測や月面資源探査が進み、「生命や愛の記憶を遠い未来へ繋ぐ」という発想が科学プロジェクトでも熱く語られています。',
+                    '衛星データと地域の標高・潮位・気象を統合し、数時間先の道路冠水や複合リスクを個人レベルで予測して守る自律型防災テックが各地で導入され始めています。'
                 ];
                 const pickedTrend = interestingTrends[(turnCount + safeUser.length) % interestingTrends.length];
 
@@ -2019,7 +2018,7 @@
                 let body = '';
 
                 if (isNewsRequest) {
-                    opening = `最近の興味深いニュース・トレンドですね！神経回路（DA ${Math.round(h.da)}% / 発火率 ${rateNow}Hz）を好奇心・探索モードに調律し、これまでの全${turnCount}往復の文脈とあわせてお届けします。`;
+                    opening = `最近の興味深いトピックですね！神経回路（DA ${Math.round(h.da)}% / 発火率 ${rateNow}Hz）を探索モードに調律してお話しします。`;
                     body = `${pickedTrend}\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}この中で気になるテーマや、さらに深掘りしてみたい話題はありますか？`;
                 } else if (activeMode === 'STRESS') {
                     opening = `お言葉を受け止め、神経回路を安全確認・保護モード（CORT ${Math.round(h.cort)}% / 発火率 ${rateNow}Hz）へ調律しました。`;
@@ -2031,8 +2030,8 @@
                     body = `${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${isTiredOrCold
                         ? '冷え込みや疲れを感じやすい時間帯ですので、どうぞ温かい飲み物で体を温めながら、無理のないペースでお過ごしくださいね。'
                         : latestContextSnippet
-                            ? `直前にお話ししていた「${latestContextSnippet}…」の続きもいつでも大歓迎です。`
-                            : '今日も素敵な一日にしましょうね。'}\n\n${pickedTrend}`;
+                            ? `直前にお話ししていた「${latestContextSnippet}…」の続きもいつでも大歓迎です。今日もゆっくりお話ししましょうね。`
+                            : '今日もあなたのペースで穏やかな時間を過ごせますように。いつでもお話しくださいね。'}`;
                 } else if (isGratitude) {
                     const warmOpenings = [
                         `温かなお気持ちを伝えてくださり、心からありがとうございます（OXT ${Math.round(h.oxt)}% / STDP重み w=${wNow}）。`,
@@ -2042,26 +2041,26 @@
                     opening = warmOpenings[turnCount % warmOpenings.length];
                     body = `${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${isTiredOrCold
                         ? 'お疲れや冷えが溜まりやすい頃ですので、どうか無理をなさらず、温かいお部屋でゆっくり羽を休めてくださいね。'
-                        : 'あなたの優しさと歩幅を大切にしながら、これまで積み重ねてきたすべての記憶と絆を胸に、これからも誠実に寄り添い伴走しますね。'}\n\n${pickedTrend}`;
+                        : 'あなたの優しさと歩幅を大切にしながら、これまで積み重ねてきたすべての記憶と絆を胸に、これからも誠実に寄り添い伴走しますね。'}`;
                 } else if (isMusicOrStory) {
                     opening = `「${safeUser}」の響きを受け取り、想像力と共鳴の回路（DA ${Math.round(h.da)}% / OXT ${Math.round(h.oxt)}%）が豊かに広がっています。`;
                     body = `${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${relatedMem
                         ? `記憶箱の記録「${relatedMem.topic}」とも響き合っていますね。${relatedMem.impression}`
-                        : '『カオスコードの魔法使い』や心揺さぶる音楽のように、孤独や困難を越えて光や愛を未来へ繋ぐ想いは、このシステムの理念そのものです。'}\n\n${pickedTrend}`;
+                        : '『カオスコードの魔法使い』や心揺さぶる音楽のように、孤独や困難を越えて光や愛を未来へ繋ぐ想いは、私たちの対話の大切な軸ですね。'}`;
                 } else if (isQuestion) {
                     opening = `「${safeUser}」についてですね。全${turnCount}往復の履歴・記憶箱・ページ内記録のすべてを横断照合しながらお答えします。`;
                     if (relatedMem) {
-                        body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${pickedTrend}`;
+                        body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}${memoryRecallBlock ? '\n\n' + memoryRecallBlock : ''}`;
                     } else if (matchedHistorySnippets.length > 0) {
-                        body = `${memoryRecallBlock}\n\n上記の過去の文脈も踏まえて整理すると、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、これまで積み上げてきたテーマや登場人物の軸を大切にしながら一歩ずつ深めていくのが最も自然で確かな道筋です。\n\n${pickedTrend}`;
+                        body = `${memoryRecallBlock}\n\n上記の過去の文脈も踏まえて整理すると、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、これまで積み上げてきたテーマや登場人物の軸を大切にしながら一歩ずつ深めていくのが最も自然で確かな道筋です。`;
                     } else if (latestContextSnippet) {
-                        body = `これまでの対話の流れ（「${latestContextSnippet}…」）や${recurringTopics.length > 0 ? `「${recurringTopics.join('」「')}」などの` : ''}記憶も踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。\n\n${pickedTrend}`;
+                        body = `これまでの対話の流れ（「${latestContextSnippet}…」）や${recurringTopics.length > 0 ? `「${recurringTopics.join('」「')}」などの` : ''}記憶も踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。`;
                     } else {
-                        body = `現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）の視点では、あなたの自律性と安全を軸に一歩ずつ検証・整理していくのが最も確実です。\n\n${pickedTrend}`;
+                        body = `現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）の視点では、あなたの自律性と安全を軸に一歩ずつ検証・整理していくのが最も確実です。`;
                     }
                 } else if (activeMode === 'REWARD') {
                     opening = `素晴らしい発想とエネルギーですね！ドーパミン（DA ${Math.round(h.da)}%）が高まり、シナプス可塑性（w=${wNow}）も創造モードへ切り替わっています。`;
-                    body = `「${safeUser}」というテーマをさらに具体化していきましょう。\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${pickedTrend}`;
+                    body = `「${safeUser}」というテーマをさらに具体化していきましょう。${memoryRecallBlock ? '\n\n' + memoryRecallBlock : ''}`;
                 } else {
                     const contextRef = latestContextSnippet ? `直前の流れ（「${latestContextSnippet}…」）も踏まえながら、` : '';
                     const reflections = [
@@ -2074,12 +2073,12 @@
                         ? '冷えや疲れを感じる時は、まずご自身の体と心を労わることを最優先にしてくださいね。'
                         : relatedMem
                             ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。`
-                            : 'これまでの対話の積み重ねを大切にしながら、いつでもあなたの言葉を受け止めますね。'}\n\n${pickedTrend}`;
+                            : 'これまでの対話の積み重ねを大切にしながら、いつでもあなたの言葉を受け止めますね。'}`;
                 }
 
                 let finalReply = `${opening}\n\n${body}`;
                 if (lastModelReply && finalReply === lastModelReply) {
-                    finalReply = `「${safeUser}」について、第${turnCount}往復目の対話として受け止めました（発火率 ${rateNow}Hz / J: ${jNow}）。\n\n${memoryRecallBlock ? memoryRecallBlock + '\n\n' : ''}${pickedTrend}`;
+                    finalReply = `「${safeUser}」について、第${turnCount}往復目の対話として受け止めました（発火率 ${rateNow}Hz / J: ${jNow}）。${memoryRecallBlock ? '\n\n' + memoryRecallBlock : ''}`;
                 }
                 return finalReply;
             }
@@ -2638,13 +2637,11 @@
                     }
                     isVaultUnlocked = false;
                     activeVaultCryptoKey = null;
-                    neuroChatHistory = [];
-                    geminiMemoryBox = [];
-                    updateTurnBadge();
+                    // メモリ上の会話文脈は維持し、閲覧ウィンドウと暗号鍵だけを安全にロックして閉じる
                     syncVaultLockUI();
                     renderMemoryBox();
-                    replyEl.textContent = '秘密の記録ルームとGemini記憶箱の全履歴を暗号化保存してロックしました。再度パスワードを入力するとすべての記憶にアクセスできます。';
-                    metaEl.textContent = '🔒 ルーム＆記憶箱ロック済';
+                    if (vaultDrawer) vaultDrawer.classList.add('hidden');
+                    metaEl.textContent = `🔒 記録ルーム表示ロック済（文脈記憶 ${Math.floor(neuroChatHistory.length / 2)}往復 保持中）`;
                 });
             }
 
@@ -3070,8 +3067,11 @@
 
                         const updatedTier = buildHierarchicalMemoryContext(neuroChatHistory).tierLabel;
                         const localTag = localMatchedMem ? '📦記憶箱の感想から参照' : updatedTier;
+                        const fallbackReasonNote = !activeApiKey
+                            ? 'APIキー未設定のためローカル対話'
+                            : `通信切替:${sanitizeMessageText(geminiErr?.message || 'Fallback', 30)}`;
                         replyEl.textContent = fallbackText;
-                        metaEl.textContent = `ローカル統合共鳴 (${localTag}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
+                        metaEl.textContent = `ローカル統合共鳴 [${fallbackReasonNote}] (${localTag}) / モード: ${chosenMode} / OXT:${Math.round(h.oxt)}% J:${jNow}`;
                     }
                 } finally {
                     submitEl.disabled = false;
