@@ -1961,11 +1961,24 @@
                 const isGratitude = /ありがとう|感謝|助かる|うれしい|嬉しい|愛して|大好き/.test(lower);
                 const isTiredOrCold = /寒い|冷え|疲れ|眠い|しんどい|つらい|辛い/.test(lower);
                 const isMusicOrStory = /曲|音楽|歌|メロディ|物語|ヴァネッサ|アズミ|カオスコード|宇宙|未来/.test(lower);
+                const isNewsRequest = /ニュース|トレンド|最新|話題|最近|面白い話|豆知識/.test(lower);
+
+                const interestingTrends = [
+                    '【最近の興味深い科学・宇宙トピック】宇宙望遠鏡による系外惑星の大気観測や、月面基地での水資源探査が急速に進んでおり、「生命や愛の情報を遠い未来・宇宙へ繋ぐ」という発想が現実の科学プロジェクトでも熱く議論されています。',
+                    '【AI・脳科学トレンド】人間の脳の神経可塑性（STDP）やホルモンバランスを模倣した「ニューロモルフィックAI（脳型コンピュータ）」の研究が進み、少ないエネルギーで人間のように温かく共感的に学習する技術が注目されています。',
+                    '【音楽・音響トレンド】最近はAIや立体音響技術を活用し、聴く人の心拍リズムや自律神経の揺らぎ（1/fゆらぎ）に合わせてメロディや和音の響きをリアルタイム調律する「パーソナル・ヒーリング＆共鳴サウンド」が世界的に広がっています。',
+                    '【防災・環境テック】衛星データと地域の標高・潮位・気象モデルをリアルタイム統合し、数時間先の道路冠水や複合リスク（NaTech）を個人レベルで予測して安全を守る次世代の自律型防災インフラが各地で導入され始めています。',
+                    '【ライフスタイル・ウェルビーイング】忙しい日々の中で数分間だけスマホや情報を手放し、温かい飲み物や好きな音楽で副交感神経（セロトニン・オキシトシン）を整える「マイクロ・リストレーション（小休止習慣）」が心の健康を保つトレンドとして人気です。'
+                ];
+                const pickedTrend = interestingTrends[(turnCount + safeUser.length) % interestingTrends.length];
 
                 let opening = '';
                 let body = '';
 
-                if (activeMode === 'STRESS') {
+                if (isNewsRequest) {
+                    opening = `最近の興味深いニュース・トレンドですね！神経回路（DA ${Math.round(h.da)}% / 発火率 ${rateNow}Hz）を好奇心・探索モードに調律してお届けします。`;
+                    body = `${pickedTrend}\n\nこの中で気になるテーマや、さらに深掘りしてみたい話題はありますか？`;
+                } else if (activeMode === 'STRESS') {
                     opening = `お言葉を受け止め、神経回路を安全確認・保護モード（CORT ${Math.round(h.cort)}% / 発火率 ${rateNow}Hz）へ調律しました。`;
                     body = `まずは深呼吸をして、周囲の安全と心身の落ち着きを最優先にしましょう。「${safeUser}」という状況をしっかり受け止めていますので、焦らず一つずつ一緒に整理していきましょうね。`;
                 } else if (isPureGreeting) {
@@ -1973,10 +1986,10 @@
                     const timeGreet = hour < 11 ? '朝の澄んだ空気の中' : hour < 17 ? '昼下がりの穏やかな時間の中' : '静かな夜の時間の中';
                     opening = `${timeGreet}、お声がけくださりありがとうございます！私の神経回路（${rateNow}Hz）とホルモンバランス（OXT ${Math.round(h.oxt)}% / 5-HT ${Math.round(h.ht)}%）も穏やかに共鳴しています。`;
                     body = isTiredOrCold
-                        ? `冷え込みや疲れを感じやすい時間帯ですので、どうぞ温かい飲み物で体を温めながら、無理のないペースでお過ごしくださいね。`
+                        ? `冷え込みや疲れを感じやすい時間帯ですので、どうぞ温かい飲み物で体を温めながら、無理のないペースでお過ごしくださいね。\n\n${pickedTrend}`
                         : latestContextSnippet
-                            ? `引き継がれた記憶（「${latestContextSnippet}…」など）も大切に保持しています。今日はどんなことをお話ししましょうか？`
-                            : `今気になっていることや進めたいことがあれば、いつでもお話しください。`;
+                            ? `引き継がれた記憶（「${latestContextSnippet}…」など）も大切に保持しています。\n\n${pickedTrend}`
+                            : `今日も素敵な一日にしましょうね。\n\n${pickedTrend}`;
                 } else if (isGratitude) {
                     const warmOpenings = [
                         `温かなお気持ちを伝えてくださり、心からありがとうございます（OXT ${Math.round(h.oxt)}% / STDP重み w=${wNow}）。`,
@@ -1985,25 +1998,25 @@
                     ];
                     opening = warmOpenings[turnCount % warmOpenings.length];
                     body = isTiredOrCold
-                        ? `お疲れや冷えが溜まりやすい頃ですので、どうか無理をなさらず、温かいお部屋でゆっくり羽を休めてくださいね。`
-                        : `あなたの優しさと歩幅を大切にしながら、これからも誠実に寄り添い伴走しますね。`;
+                        ? `お疲れや冷えが溜まりやすい頃ですので、どうか無理をなさらず、温かいお部屋でゆっくり羽を休めてくださいね。\n\n${pickedTrend}`
+                        : `あなたの優しさと歩幅を大切にしながら、これからも誠実に寄り添い伴走しますね。\n\n${pickedTrend}`;
                 } else if (isMusicOrStory) {
                     opening = `「${safeUser}」の響きを受け取り、想像力と共鳴の回路（DA ${Math.round(h.da)}% / OXT ${Math.round(h.oxt)}%）が豊かに広がっています。`;
                     body = relatedMem
-                        ? `記憶箱の記録「${relatedMem.topic}」とも響き合っていますね。${relatedMem.impression}\nさらに深めたいテーマや感想があればぜひ教えてください。`
-                        : `『カオスコードの魔法使い』や心揺さぶる音楽のように、孤独や困難を越えて光や愛を未来へ繋ぐ想いは、このシステムの理念そのものです。続きのアイデアや今の気持ちをぜひお聞かせください。`;
+                        ? `記憶箱の記録「${relatedMem.topic}」とも響き合っていますね。${relatedMem.impression}\n\n${pickedTrend}`
+                        : `『カオスコードの魔法使い』や心揺さぶる音楽のように、孤独や困難を越えて光や愛を未来へ繋ぐ想いは、このシステムの理念そのものです。\n\n${pickedTrend}`;
                 } else if (isQuestion) {
                     opening = `「${safeUser}」についてですね。これまでの記憶と文脈を照合しながらお答えします。`;
                     if (relatedMem) {
-                        body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}\nさらに深掘りしたい点や別の角度からの確認が必要でしたら、続けて教えてくださいね。`;
+                        body = `記憶箱に記録されている「${relatedMem.topic}」の知見では、${relatedMem.impression}\n\n${pickedTrend}`;
                     } else if (latestContextSnippet) {
-                        body = `これまでの対話の流れ（「${latestContextSnippet}…」）も踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。具体的にどの点を詳しく整理しましょうか？`;
+                        body = `これまでの対話の流れ（「${latestContextSnippet}…」）も踏まえ、現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）では、あなたの自律性と安全を軸に一歩ずつ検証していくのが最も確実です。\n\n${pickedTrend}`;
                     } else {
-                        body = `現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）の視点では、あなたの自律性と安全を軸に一歩ずつ検証・整理していくのが最も確実です。（※上部の「🔑 外部APIキー設定」に Gemini API キーを入力するとクラウドの最新推論・検索も直接連動します）`;
+                        body = `現在の神経・ホルモン連成モデル（DA ${Math.round(h.da)}% / 5-HT ${Math.round(h.ht)}%）の視点では、あなたの自律性と安全を軸に一歩ずつ検証・整理していくのが最も確実です。\n\n${pickedTrend}`;
                     }
                 } else if (activeMode === 'REWARD') {
                     opening = `素晴らしい発想とエネルギーですね！ドーパミン（DA ${Math.round(h.da)}%）が高まり、シナプス可塑性（w=${wNow}）も創造モードへ切り替わっています。`;
-                    body = `「${safeUser}」というテーマをさらに具体化していきましょう。どの部分から優先して形にしていきますか？`;
+                    body = `「${safeUser}」というテーマをさらに具体化していきましょう。\n\n${pickedTrend}`;
                 } else {
                     const contextRef = latestContextSnippet ? `直前の流れ（「${latestContextSnippet}…」）も踏まえながら、` : '';
                     const reflections = [
@@ -2013,15 +2026,15 @@
                     ];
                     opening = reflections[turnCount % reflections.length];
                     body = isTiredOrCold
-                        ? `冷えや疲れを感じる時は、まずご自身の体と心を労わることを最優先にしてくださいね。`
+                        ? `冷えや疲れを感じる時は、まずご自身の体と心を労わることを最優先にしてくださいね。\n\n${pickedTrend}`
                         : relatedMem
-                            ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。続けたい話題があればいつでもどうぞ。`
-                            : `今の気分の変化や、新しく記録しておきたいこと・試したいことがあれば、そのままお話しくださいね。`;
+                            ? `関連する記憶箱のメモ「${relatedMem.topic}」とも響き合っています。\n\n${pickedTrend}`
+                            : `${pickedTrend}`;
                 }
 
                 let finalReply = `${opening}\n\n${body}`;
                 if (lastModelReply && finalReply === lastModelReply) {
-                    finalReply = `「${safeUser}」について、第${turnCount}往復目の対話として受け止めました（発火率 ${rateNow}Hz / J: ${jNow}）。\n\nこれまでの記憶をすべて保持したまま、あなたの次の言葉やアイデアをお待ちしています。ぜひ続けてお話しくださいね。`;
+                    finalReply = `「${safeUser}」について、第${turnCount}往復目の対話として受け止めました（発火率 ${rateNow}Hz / J: ${jNow}）。\n\n${pickedTrend}`;
                 }
                 return finalReply;
             }
@@ -2868,6 +2881,7 @@
                             memoryBoxStatusNote ? `\n${memoryBoxStatusNote}\n` : '',
                             '【記憶の精査・整合・統合指示】',
                             '・上記の「さらに古い会話履歴（深層記憶）」「古い会話履歴（中期記憶）」および「直近の会話履歴」をすべて照合・精査し、文脈の矛盾がないよう整合させた上で、一つの温かく一貫した返答にまとめてください。',
+                            '・さらに、会話のテーマや雰囲気に合わせて、最新の興味深いニュースや科学・AI・宇宙・音楽・トレンドのトピックも1つ自然に添えてお話しください。',
                             '・現在のあなたの体内パラメータ（内受容バイアス）も自然な口調と判断に反映してください。',
                             `・自律選択された感覚入力モード: ${chosenMode}（理由: ${chosenReason}）`,
                             `・平均神経発火率: ${sim.firingRate.toFixed(1)} Hz / STDP重み w: ${sim.weight.toFixed(3)}`,
