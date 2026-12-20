@@ -2143,7 +2143,7 @@
                 for (const target of candidateTargets) {
                     const url = `https://generativelanguage.googleapis.com/${target.ver}/models/${target.name}:generateContent?key=${encodeURIComponent(keyToUse)}`;
                     const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 18000);
+                    const timeoutId = setTimeout(() => controller.abort(), 30000);
                     try {
                         const res = await fetch(url, {
                             method: 'POST',
@@ -2870,6 +2870,10 @@
                     let chosenMode = currentMode;
                     let chosenReason = '手動で選択された刺激モードを使用しました。';
 
+                    const nowDate = new Date();
+                    const weekdaysJa = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
+                    const formattedNowWithWeekday = `${nowDate.getFullYear()}年${nowDate.getMonth() + 1}月${nowDate.getDate()}日（${weekdaysJa[nowDate.getDay()]}） ${nowDate.toLocaleTimeString('ja-JP')}`;
+
                     const activeApiKey = savedApiKey || '';
                     const memoryHierarchy = buildHierarchicalMemoryContext(neuroChatHistory);
                     const recentContextSummary = memoryHierarchy.recentTurns.slice(-6).map(m => {
@@ -2883,7 +2887,7 @@
                                 contents: [{
                                     role: 'user',
                                     parts: [{
-                                        text: `${recentContextSummary ? `直近の会話の流れ:\n${recentContextSummary}\n\n` : ''}今回のユーザーの発話: 「${promptText}」\n現在時刻: ${new Date().toLocaleTimeString('ja-JP')}\n\nこの会話の流れとタイミングにおいて、対話AIの神経回路・ホルモンモデルに与える最適な感覚入力モードを1つ選び、理由を簡潔に日本語で出力してください。\n・BASELINE: 平常・穏やかな日常会話\n・STRESS: 危険・痛み・緊急事態への警戒が必要な場合\n・WARMTH: 安心・労い・共感・温もりや休息を届けるべき場合\n・REWARD: 創造的アイデア・集中・達成感を後押しすべき場合`
+                                        text: `${recentContextSummary ? `直近の会話の流れ:\n${recentContextSummary}\n\n` : ''}今回のユーザーの発話: 「${promptText}」\n現在日時・曜日: ${formattedNowWithWeekday}\n\nこの会話の流れとタイミングにおいて、対話AIの神経回路・ホルモンモデルに与える最適な感覚入力モードを1つ選び、理由を簡潔に日本語で出力してください。\n・BASELINE: 平常・穏やかな日常会話\n・STRESS: 危険・痛み・緊急事態への警戒が必要な場合\n・WARMTH: 安心・労い・共感・温もりや休息を届けるべき場合\n・REWARD: 創造的アイデア・集中・達成感を後押しすべき場合`
                                     }]
                                 }],
                                 generationConfig: {
@@ -2967,6 +2971,7 @@
 
                         const sysPrompt = [
                             'あなたは神経回路（LIF/STDP）および内分泌ホルモンモデルと連動する対話AIです。',
+                            `【現在の正確な日時・曜日】${formattedNowWithWeekday}（会話の曜日や時間帯に触れる際は必ずこの正確な曜日・時刻を基準にしてください）`,
                             SHARED_CORE_CONTEXT,
                             memoryHierarchy.integratedSummary ? `\n${memoryHierarchy.integratedSummary}\n` : '',
                             embeddedDocTexts ? `\n【ホームページ内アーカイブの記録】\n${embeddedDocTexts}\n` : '',
@@ -3005,7 +3010,11 @@
 
                         const requestBody = {
                             contents: conversationContents,
-                            systemInstruction: { parts: [{ text: sysPrompt }] }
+                            systemInstruction: { parts: [{ text: sysPrompt }] },
+                            generationConfig: {
+                                maxOutputTokens: 2048,
+                                temperature: 0.75
+                            }
                         };
 
                         let replyData;
@@ -3027,21 +3036,8 @@
                         let replyText = replyData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                         if (!replyText) throw new Error('Empty Gemini reply');
 
-                        if (usedMemoryBoxCache && replyText.includes('[NEED_RECHECK]')) {
-                            performedFreshWebSearch = true;
-                            usedMemoryBoxCache = false;
-                            const recheckSysPrompt = [
-                                'あなたは神経回路（LIF/STDP）および内分泌ホルモンモデルと連動する対話AIです。',
-                                SHARED_CORE_CONTEXT,
-                                '前回の記憶箱の記録ではユーザーとの会話に整合性が取れなかったため、最新のインターネット情報で再調査・確認し、正確な知見とあなたの感想を自然な言葉で返答してください。'
-                            ].join('\n');
-
-                            replyData = await requestGeminiCloud({
-                                contents: conversationContents,
-                                systemInstruction: { parts: [{ text: recheckSysPrompt }] },
-                                tools: [{ googleSearch: {} }]
-                            }, activeApiKey);
-                            replyText = (replyData?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/\[NEED_RECHECK\]/g, '').trim();
+                        if (replyData?.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+                            replyText += '\n\n（※ 長文のためここで一度区切りました。続きが必要な際はお声がけくださいね）';
                         }
 
                         if (performedFreshWebSearch && replyText) {
