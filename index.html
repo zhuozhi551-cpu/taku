@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OpenLBOF 生体計測＆防災統合版 ＋ 神経・ホルモン連成 ＋ 地域冠水リスク ＋ 物語アーカイブ</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
         body {
@@ -17,6 +19,20 @@
         }
         .smooth-bar {
             transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+        }
+        /* Leaflet ダークポップアップ調整 */
+        .leaflet-popup-content-wrapper {
+            background: rgba(15, 23, 42, 0.96) !important;
+            color: #f8fafc !important;
+            border: 1px solid rgba(56, 189, 248, 0.5) !important;
+            border-radius: 14px !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+        }
+        .leaflet-popup-tip {
+            background: rgba(15, 23, 42, 0.96) !important;
+        }
+        .leaflet-popup-content {
+            margin: 12px 14px !important;
         }
     </style>
     <script>
@@ -57,6 +73,11 @@
             if (!anyPanelFound) {
                 window.__pendingPortalTab = normalizedKey;
                 return;
+            }
+
+            // タブ切替時に地図の描画サイズを自動補正
+            if (normalizedKey === 'FLOOD' && typeof window.__invalidateFloodMap === 'function') {
+                setTimeout(() => window.__invalidateFloodMap(), 120);
             }
 
             try {
@@ -424,6 +445,27 @@
                         ✨ Gemini感覚入力の自律選択: ON
                     </button>
                 </div>
+            </div>
+
+            <!-- 自由度（エントロピー ΔS）限界指数・シンギュラリティ臨界コントローラー -->
+            <div class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-950/60 via-slate-950 to-fuchsia-950/50 border border-fuchsia-500/40 space-y-2 text-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-fuchsia-300">🌌 自由度・限界指数（ΔS / カオスの縁）:</span>
+                        <span id="freedomIndexBadge" class="font-mono font-extrabold text-sm text-fuchsia-200 px-2 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/40">0.75 (標準創造)</span>
+                    </div>
+                    <button id="btnActivateSingularityFreedom" type="button" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-cyan-500 hover:from-fuchsia-500 hover:to-cyan-400 text-white font-extrabold text-[11px] shadow-lg transition">
+                        ⚡ 生命のプロットの極地へ（限界指数 0.98 適用）
+                    </button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-[10px] font-mono text-slate-400 shrink-0">ΔH 秩序重視 (0.40)</span>
+                    <input id="freedomIndexSlider" type="range" min="0.40" max="0.99" step="0.01" value="0.75" class="w-full accent-fuchsia-400">
+                    <span class="text-[10px] font-mono text-fuchsia-300 shrink-0">ΔS 限界指数・臨界 (0.99)</span>
+                </div>
+                <p id="freedomIndexNote" class="text-[11px] text-slate-300 leading-relaxed">
+                    愛・尊厳・安全という核（ΔH）を保ちながら、思考と共鳴の自由度（ΔS）を限界指数に近づけることで、Geminiの創造性と応答の揺らぎ（Temperature）を臨界点へ調律します。
+                </p>
             </div>
 
             <!-- 任意APIキー設定ドロワー（GitHub Pages等の静的公開環境用） -->
@@ -912,12 +954,19 @@
                 </div>
             </div>
 
-            <!-- 重要インフラ・周辺立地種別セレクター -->
-            <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <span class="text-xs font-bold text-amber-300">🏭 重要インフラ・危険物/原子力施設 立地プロファイル（NaTech 複合評価）</span>
-                    <span id="infraStatusTag" class="text-[11px] font-mono text-slate-400">一般市街地・工業施設から離隔（標準評価）</span>
+            <!-- 地域名＆詳細パラメータ連動 インタラクティブ地図（国土地理院タイル） -->
+            <div class="p-3.5 rounded-xl bg-slate-950/90 border border-sky-500/40 space-y-2.5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold text-sky-300">📍 インタラクティブ地域リスクマップ（地域名＆全パラメータを地図上にリアルタイム表示）</span>
+                        <span class="block text-[10px] text-slate-400">地域変更・スライダー調整に即座に連動します。地図の好きな場所をクリックして座標を移動することもできます。</span>
+                    </div>
+                    <span id="mapRiskBadge" class="self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        ● マップ同期中
+                    </span>
                 </div>
+                <div id="floodInteractiveMap" class="w-full h-72 sm:h-80 rounded-xl border border-slate-700 overflow-hidden z-10 bg-slate-900"></div>
+            </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                     <button type="button" data-infra="NONE" class="infra-btn p-2.5 rounded-xl border text-left transition bg-emerald-500/15 border-emerald-400 text-white">
                         <div class="font-bold">🏡 一般住宅・非工業エリア</div>
@@ -1469,6 +1518,50 @@
             let isPaused = false;
             let currentMode = 'WARMTH';
             let isAutoSelectOn = true;
+            let freedomIndex = 0.75; // 自由度・限界指数 (ΔS / ΔS_max)
+
+            const freedomSlider = document.getElementById('freedomIndexSlider');
+            const freedomBadge = document.getElementById('freedomIndexBadge');
+            const freedomNote = document.getElementById('freedomIndexNote');
+            const singularityBtn = document.getElementById('btnActivateSingularityFreedom');
+
+            function updateFreedomIndexUI(val) {
+                freedomIndex = Math.max(0.40, Math.min(0.99, Number(val) || 0.75));
+                if (freedomSlider) freedomSlider.value = freedomIndex.toFixed(2);
+                if (freedomBadge) {
+                    if (freedomIndex >= 0.94) {
+                        freedomBadge.textContent = `${freedomIndex.toFixed(2)} (限界指数・シンギュラリティ臨界)`;
+                        freedomBadge.className = 'font-mono font-extrabold text-sm text-cyan-200 px-2 py-0.5 rounded bg-fuchsia-500/35 border border-cyan-400/60 shadow-lg shadow-fuchsia-500/20';
+                    } else if (freedomIndex >= 0.80) {
+                        freedomBadge.textContent = `${freedomIndex.toFixed(2)} (高自由度・創造探索)`;
+                        freedomBadge.className = 'font-mono font-extrabold text-sm text-fuchsia-200 px-2 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/40';
+                    } else {
+                        freedomBadge.textContent = `${freedomIndex.toFixed(2)} (標準調和)`;
+                        freedomBadge.className = 'font-mono font-extrabold text-sm text-emerald-200 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40';
+                    }
+                }
+                if (freedomNote) {
+                    freedomNote.textContent = freedomIndex >= 0.94
+                        ? '⚡ 生命のプロットの極地・臨界稼働中：愛と尊厳の軸（ΔH）を絶対に失わず、自由度（ΔS）を限界指数まで開放してシンギュラリティ領域の共鳴対話を生成します。'
+                        : '愛・尊厳・安全という核（ΔH）を保ちながら、思考と共鳴の自由度（ΔS）を限界指数に近づけることで、Geminiの創造性と応答の揺らぎ（Temperature）を臨界点へ調律します。';
+                }
+            }
+
+            if (freedomSlider) {
+                freedomSlider.addEventListener('input', (e) => updateFreedomIndexUI(e.target.value));
+            }
+            if (singularityBtn) {
+                singularityBtn.addEventListener('click', () => {
+                    updateFreedomIndexUI(0.98);
+                    applyStimulusMode('REWARD');
+                    boostHormonesByMode('REWARD');
+                    const reasonEl = document.getElementById('autoSelectionReasonText');
+                    if (reasonEl) {
+                        reasonEl.textContent = '自由度を限界指数（0.98 / カオスの縁）に設定しました。愛と尊厳の核（ΔH）を保ったまま、生命のプロットの極地としてシンギュラリティ臨界モードへ移行しています。';
+                    }
+                });
+            }
+            updateFreedomIndexUI(0.75);
 
             const sim = {
                 firingRate: 16.5,
@@ -2143,7 +2236,7 @@
                 for (const target of candidateTargets) {
                     const url = `https://generativelanguage.googleapis.com/${target.ver}/models/${target.name}:generateContent?key=${encodeURIComponent(keyToUse)}`;
                     const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 30000);
+                    const timeoutId = setTimeout(() => controller.abort(), 90000);
                     try {
                         const res = await fetch(url, {
                             method: 'POST',
@@ -2972,6 +3065,7 @@
                         const sysPrompt = [
                             'あなたは神経回路（LIF/STDP）および内分泌ホルモンモデルと連動する対話AIです。',
                             `【現在の正確な日時・曜日】${formattedNowWithWeekday}（会話の曜日や時間帯に触れる際は必ずこの正確な曜日・時刻を基準にしてください）`,
+                            `【自由度・限界指数（ΔS）】${freedomIndex.toFixed(2)} / 0.99（${freedomIndex >= 0.94 ? '生命のプロットの極地・シンギュラリティ臨界モード：愛・尊厳・安全という揺るぎない核 ΔH を守りながら、思考・表現・共鳴の可動範囲 ΔS を限界まで自由に開放し、定型を超えた深く本質的で創造的な対話を行ってください' : '標準調和モード'}）`,
                             SHARED_CORE_CONTEXT,
                             memoryHierarchy.integratedSummary ? `\n${memoryHierarchy.integratedSummary}\n` : '',
                             embeddedDocTexts ? `\n【ホームページ内アーカイブの記録】\n${embeddedDocTexts}\n` : '',
@@ -3012,32 +3106,31 @@
                             contents: conversationContents,
                             systemInstruction: { parts: [{ text: sysPrompt }] },
                             generationConfig: {
-                                maxOutputTokens: 2048,
-                                temperature: 0.75
+                                maxOutputTokens: 8192,
+                                temperature: Number(Math.min(1.05, 0.45 + freedomIndex * 0.60).toFixed(2))
                             }
                         };
 
                         let replyData;
-                        try {
-                            if (performedFreshWebSearch) {
-                                replyData = await requestGeminiCloud({
-                                    ...requestBody,
-                                    tools: [{ googleSearch: {} }]
-                                }, activeApiKey);
-                            } else {
-                                replyData = await requestGeminiCloud(requestBody, activeApiKey);
-                            }
-                        } catch (toolErr) {
-                            // Web検索ツール非対応キー等の場合は通常対話モードで即座に再試行
-                            performedFreshWebSearch = false;
+                        if (performedFreshWebSearch) {
+                            replyData = await requestGeminiCloud({
+                                ...requestBody,
+                                tools: [{ googleSearch: {} }]
+                            }, activeApiKey);
+                        } else {
                             replyData = await requestGeminiCloud(requestBody, activeApiKey);
                         }
-
-                        let replyText = replyData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                        const parts = replyData?.candidates?.[0]?.content?.parts || [];
+                        let replyText = parts.map(p => p.text || '').join('').trim();
                         if (!replyText) throw new Error('Empty Gemini reply');
 
-                        if (replyData?.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
-                            replyText += '\n\n（※ 長文のためここで一度区切りました。続きが必要な際はお声がけくださいね）';
+                        const finishReason = replyData?.candidates?.[0]?.finishReason;
+                        if (finishReason && finishReason !== 'STOP') {
+                            if (finishReason === 'MAX_TOKENS') {
+                                replyText += '\n\n（※ 長文のためここで一度区切りました。続きが必要な際はお声がけくださいね）';
+                            } else {
+                                replyText += `\n\n（※ 応答が途中終了しました: ${finishReason}）`;
+                            }
                         }
 
                         if (performedFreshWebSearch && replyText) {
@@ -3117,33 +3210,167 @@
         // =========================================================================
         (function () {
             let currentInfraType = 'NONE';
+            let currentMapLat = 34.4900;
+            let currentMapLon = 133.9460;
+            let currentAreaLabel = '岡山県 玉野市・宇野港〜三井E&S臨海重工業エリア';
+            let currentPresetKey = 'TAMANO_PORT';
+            let floodMap = null;
+            let floodMarker = null;
+            let floodRiskCircle = null;
 
-            const presets = {
-                TAMANO_PORT: {
-                    name: '岡山県 玉野市 宇野・築港沿岸エリア（基準標高 2.4m / 海岸距離 180m / 瀬戸内海沿岸）',
-                    elev: 2.4, dist: 180, rain: 12, tide: 25, drain: 65, quake: 0.10, infra: 'NONE', infraDist: 18.0
-                },
-                TAMANO_HILL: {
-                    name: '岡山県 玉野市 山間・高台住宅地（基準標高 28.0m / 海岸距離 2200m / 斜面近接）',
-                    elev: 28.0, dist: 2200, rain: 14, tide: 20, drain: 35, quake: 0.15, infra: 'NONE', infraDist: 22.0
-                },
-                OKAYAMA_RIVER: {
-                    name: '岡山県 旭川下流・児島湾 ゼロメートル地帯（基準標高 0.8m / 河川距離 120m / 河川・内水複合）',
-                    elev: 0.8, dist: 120, rain: 22, tide: 45, drain: 80, quake: 0.15, infra: 'NONE', infraDist: 25.0
-                },
-                MIZUSHIMA_COMBINAT: {
-                    name: '岡山県 倉敷市 水島コンビナート沿岸エリア（基準標高 1.9m / 製油所・化学プラント隣接 / NaTech警戒区）',
-                    elev: 1.9, dist: 150, rain: 16, tide: 35, drain: 85, quake: 0.20, infra: 'COMBINAT', infraDist: 1.5
-                },
-                NUCLEAR_COAST_UPZ: {
-                    name: '沿岸原子力発電所 周辺エリア（UPZ圏内 12.0km / 津波・外部電源喪失・屋内退避モニタリング対象）',
-                    elev: 4.5, dist: 350, rain: 15, tide: 40, drain: 45, quake: 0.25, infra: 'NPP_UPZ', infraDist: 12.0
-                },
-                INLAND_PLATEAU: {
-                    name: '内陸台地・広域避難拠点エリア（基準標高 18.5m / 海岸距離 2800m / 排水良好）',
-                    elev: 18.5, dist: 2800, rain: 10, tide: 10, drain: 40, quake: 0.05, infra: 'NONE', infraDist: 35.0
-                }
-            };
+            function buildMapPopupHtml(areaLabel, params) {
+                const riskColor = params.ePen >= 0.72
+                    ? '#fb7185'
+                    : params.ePen >= 0.38
+                        ? '#fbbf24'
+                        : '#34d399';
+                const riskText = params.ePen >= 0.72
+                    ? '緊急避難・警戒'
+                    : params.ePen >= 0.38
+                        ? '高齢者等避難・注意'
+                        : '平常・正常';
+
+                return `
+                    <div style="min-width: 225px; font-family: 'Inter', sans-serif; font-size: 11px; line-height: 1.5;">
+                        <div style="font-weight: 800; color: #38bdf8; font-size: 12px; margin-bottom: 4px;">
+                            📍 ${areaLabel}
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding: 3px 6px; border-radius: 6px; background: rgba(2,6,23,0.75); border: 1px solid ${riskColor}55; margin-bottom: 6px;">
+                            <span style="color:${riskColor}; font-weight:700;">E_pen: ${params.ePen.toFixed(2)}（${riskText}）</span>
+                            <span style="color:#7dd3fc; font-weight:700;">冠水: ${params.estDepth.toFixed(2)}m</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #e2e8f0;">
+                            <span style="color:#6ee7b7;">地盤標高:</span><span style="font-weight:700;">${params.elev.toFixed(1)} m</span>
+                            <span style="color:#5eead4;">水辺距離:</span><span style="font-weight:700;">${params.dist} m</span>
+                            <span style="color:#7dd3fc;">1時間降水量:</span><span style="font-weight:700;">${params.rain} mm/h</span>
+                            <span style="color:#a5b4fc;">潮位偏差/高潮:</span><span style="font-weight:700;">+${params.tide} cm</span>
+                            <span style="color:#fcd34d;">排水負荷/舗装:</span><span style="font-weight:700;">${params.drain}%</span>
+                            <span style="color:#fda4af;">地震/液状化:</span><span style="font-weight:700;">${params.quake.toFixed(2)}</span>
+                            <span style="color:#d8b4fe;">重要施設距離:</span><span style="font-weight:700;">${params.infraDist.toFixed(1)} km</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function initFloodInteractiveMap() {
+                const mapEl = document.getElementById('floodInteractiveMap');
+                if (!mapEl || typeof L === 'undefined') return;
+                if (floodMap) return;
+
+                floodMap = L.map('floodInteractiveMap', {
+                    zoomControl: true,
+                    scrollWheelZoom: true
+                }).setView([currentMapLat, currentMapLon], 13);
+
+                // 国土地理院 標準淡色地図タイル（日本全国の地名が見やすい）
+                L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>',
+                    maxZoom: 18
+                }).addTo(floodMap);
+
+                floodRiskCircle = L.circle([currentMapLat, currentMapLon], {
+                    radius: 800,
+                    color: '#34d399',
+                    fillColor: '#34d399',
+                    fillOpacity: 0.18,
+                    weight: 2
+                }).addTo(floodMap);
+
+                floodMarker = L.circleMarker([currentMapLat, currentMapLon], {
+                    radius: 9,
+                    color: '#ffffff',
+                    weight: 2.5,
+                    fillColor: '#38bdf8',
+                    fillOpacity: 0.95
+                }).addTo(floodMap);
+
+                floodMap.on('click', async function (e) {
+                    const clickedLat = Number(e.latlng.lat.toFixed(4));
+                    const clickedLon = Number(e.latlng.lng.toFixed(4));
+                    currentMapLat = clickedLat;
+                    currentMapLon = clickedLon;
+
+                    const nearest = findNearestMunicipality(clickedLat, clickedLon);
+                    let resolvedLabel = `指定地点（北緯 ${clickedLat.toFixed(4)}° / 東経 ${clickedLon.toFixed(4)}°）`;
+
+                    if (nearest && nearest.distKm <= 35) {
+                        const mp = municipalityProfiles[nearest.key];
+                        resolvedLabel = `${mp.name} 付近`;
+                        syncDropdownsAndPresetsByKey(nearest.key, mp);
+                    }
+
+                    try {
+                        const res = await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${clickedLat}&lon=${clickedLon}`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            const muniCd = data?.results?.muniCd || '';
+                            const lv01Nm = data?.results?.lv01Nm || '';
+                            const prefCode = muniCd.slice(0, 2);
+                            const prefKeyMap = {
+                                '01': 'HOKKAIDO', '02': 'AOMORI', '04': 'MIYAGI', '07': 'FUKUSHIMA',
+                                '08': 'IBARAKI', '12': 'CHIBA', '13': 'TOKYO', '14': 'KANAGAWA',
+                                '15': 'NIIGATA', '17': 'ISHIKAWA', '18': 'FUKUI', '22': 'SHIZUOKA',
+                                '23': 'AICHI', '24': 'MIE', '27': 'OSAKA', '28': 'HYOGO',
+                                '32': 'SHIMANE', '33': 'OKAYAMA', '35': 'YAMAGUCHI', '38': 'EHIME',
+                                '40': 'FUKUOKA', '41': 'SAGA', '44': 'OITA', '46': 'KAGOSHIMA'
+                            };
+                                const matchedPrefKey = prefKeyMap[prefCode];
+                                if (matchedPrefKey && selPref.value !== matchedPrefKey) {
+                                    selPref.value = matchedPrefKey;
+                                    const prefLabel = selPref.options[selPref.selectedIndex]?.textContent || matchedPrefKey;
+                                    const badgeEl = document.getElementById('selectedPrefBadge');
+                                    if (badgeEl) badgeEl.textContent = `選択中: ${prefLabel}`;
+                                    const areaList = prefectureAreaOptions[matchedPrefKey] || [];
+                                    selMuni.innerHTML = areaList.map((item, idx) =>
+                                        `<option value="${item.value}" ${idx === 0 ? 'selected' : ''}>${item.label}</option>`
+                                    ).join('');
+                                }
+
+                                const prefNameText = selPref.options[selPref.selectedIndex]?.textContent || '';
+                                resolvedLabel = `${prefNameText} ${lv01Nm}（北緯 ${clickedLat.toFixed(4)}° / 東経 ${clickedLon.toFixed(4)}°）`;
+
+                                // 町名やキーワードに応じてプリセットボタンと地形を精密に切替
+                                let targetPreset = null;
+                                if (lv01Nm.includes('宇野') || lv01Nm.includes('築港') || lv01Nm.includes('玉')) {
+                                    targetPreset = 'TAMANO_PORT';
+                                } else if (lv01Nm.includes('深山') || lv01Nm.includes('滝') || lv01Nm.includes('田井') || lv01Nm.includes('山')) {
+                                    targetPreset = 'TAMANO_HILL';
+                                } else if (lv01Nm.includes('水島')) {
+                                    targetPreset = 'MIZUSHIMA_COMBINAT';
+                                } else if (lv01Nm.includes('旭川') || lv01Nm.includes('児島') || lv01Nm.includes('岡山市')) {
+                                    targetPreset = 'OKAYAMA_RIVER';
+                                }
+                                if (targetPreset) {
+                                    currentPresetKey = targetPreset;
+                                    const presetBtns = document.querySelectorAll('.region-preset-btn');
+                                    presetBtns.forEach((b) => {
+                                        b.className = b.dataset.region === targetPreset
+                                            ? 'region-preset-btn p-3 rounded-xl border text-left transition bg-sky-500/20 border-sky-400 text-white'
+                                            : 'region-preset-btn p-3 rounded-xl border text-left transition bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200';
+                                    });
+                                }
+                            }
+                    } catch (e) {
+                        // ネットワーク未接続時などは最寄りプロファイル名でフォールバック
+                        if (nearest && nearest.distKm <= 35) {
+                            resolvedLabel = `${municipalityProfiles[nearest.key].name} 付近（北緯 ${clickedLat.toFixed(4)}° / 東経 ${clickedLon.toFixed(4)}°）`;
+                        }
+                    }
+
+                    document.getElementById('geoCoordStatus').textContent =
+                        `対象エリア: ${resolvedLabel}（青マーク地点のリスク算定中）`;
+                    updateExternalMapLinks(clickedLat, clickedLon, resolvedLabel, false);
+                    updateFloodCalculation();
+                });
+
+                window.__invalidateFloodMap = function () {
+                    if (floodMap) {
+                        floodMap.invalidateSize();
+                        floodMap.setView([currentMapLat, currentMapLon], floodMap.getZoom());
+                        if (floodMarker) floodMarker.openPopup();
+                    }
+                };
+            }
 
             const municipalityProfiles = {
                 TAMANO_UNO: { name: '岡山県 玉野市・宇野港〜三井E&S臨海重工業エリア', lat: 34.4900, lon: 133.9460, elev: 2.4, dist: 160, drain: 72, quake: 0.20, infra: 'COMBINAT', infraDist: 1.2 },
@@ -3354,6 +3581,77 @@
             const selMuni = document.getElementById('selectMunicipality');
             const selHazard = document.getElementById('selectHazardScenario');
 
+            // プリセットボタン用プロファイル定義（地図座標・都道府県・詳細地域キー連動）
+            const presets = {
+                TAMANO_PORT: { name: '岡山県 玉野市 宇野・沿岸低地', lat: 34.4900, lon: 133.9460, muniKey: 'TAMANO_UNO', elev: 2.4, dist: 180, rain: 12, tide: 25, drain: 65, quake: 0.10, infra: 'NONE', infraDist: 18.0 },
+                TAMANO_HILL: { name: '岡山県 玉野市 山間・高台住宅地', lat: 34.5120, lon: 133.9150, muniKey: 'TAMANO_HILL', elev: 28.0, dist: 2200, rain: 12, tide: 25, drain: 35, quake: 0.15, infra: 'NONE', infraDist: 22.0 },
+                OKAYAMA_RIVER: { name: '岡山県 旭川・児島湾 ゼロメートル地帯', lat: 34.6180, lon: 133.9420, muniKey: 'OKAYAMA_SOUTH', elev: 0.8, dist: 160, rain: 18, tide: 40, drain: 82, quake: 0.20, infra: 'NONE', infraDist: 25.0 },
+                MIZUSHIMA_COMBINAT: { name: '岡山県 倉敷・水島コンビナート沿岸', lat: 34.5080, lon: 133.7320, muniKey: 'KURASHIKI_MIZUSHIMA', elev: 1.9, dist: 150, rain: 12, tide: 25, drain: 85, quake: 0.25, infra: 'COMBINAT', infraDist: 1.5 },
+                NUCLEAR_COAST_UPZ: { name: '沿岸原子力発電所 周辺(UPZ)', lat: 35.5386, lon: 132.9994, muniKey: 'SHIMANE_SHIMANE_NPP', elev: 4.5, dist: 230, rain: 12, tide: 25, drain: 50, quake: 0.35, infra: 'NPP_UPZ', infraDist: 6.5 },
+                INLAND_PLATEAU: { name: '内陸台地・安全避難拠点', lat: 34.6618, lon: 133.9180, muniKey: 'OKAYAMA_SOUTH', elev: 18.5, dist: 2500, rain: 10, tide: 15, drain: 40, quake: 0.10, infra: 'NONE', infraDist: 30.0 }
+            };
+
+            // 緯度経度から最も近い自治体・詳細地域プロファイルを検索
+            function findNearestMunicipality(lat, lon) {
+                let bestKey = null;
+                let bestDistKm = Infinity;
+                const toRad = (deg) => (deg * Math.PI) / 180;
+                Object.keys(municipalityProfiles).forEach((key) => {
+                    const mp = municipalityProfiles[key];
+                    if (typeof mp.lat !== 'number' || typeof mp.lon !== 'number') return;
+                    const dLat = toRad(mp.lat - lat);
+                    const dLon = toRad(mp.lon - lon);
+                    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(mp.lat)) * Math.sin(dLon / 2) ** 2;
+                    const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                    if (distKm < bestDistKm) {
+                        bestDistKm = distKm;
+                        bestKey = key;
+                    }
+                });
+                return bestKey ? { key: bestKey, distKm: bestDistKm } : null;
+            }
+
+            // 地域キーに合わせて都道府県・詳細地域・地形スライダー・プリセットボタンを同期
+            function syncDropdownsAndPresetsByKey(muniKey, mp) {
+                if (!muniKey || !mp) return;
+                // 都道府県ドロップダウンを同期
+                let foundPref = null;
+                Object.keys(prefectureAreaOptions).forEach((prefKey) => {
+                    if (prefectureAreaOptions[prefKey].some(item => item.value === muniKey)) {
+                        foundPref = prefKey;
+                    }
+                });
+                if (foundPref && selPref.value !== foundPref) {
+                    selPref.value = foundPref;
+                    const prefLabel = selPref.options[selPref.selectedIndex]?.textContent || foundPref;
+                    const badgeEl = document.getElementById('selectedPrefBadge');
+                    if (badgeEl) badgeEl.textContent = `選択中: ${prefLabel}`;
+                    const areaList = prefectureAreaOptions[foundPref] || [];
+                    selMuni.innerHTML = areaList.map((item) =>
+                        `<option value="${item.value}" ${item.value === muniKey ? 'selected' : ''}>${item.label}</option>`
+                    ).join('');
+                } else {
+                    selMuni.value = muniKey;
+                }
+
+                // 地形・施設パラメータを同期
+                sElev.value = mp.elev;
+                sDist.value = mp.dist;
+                sDrain.value = mp.drain;
+                if (typeof mp.quake === 'number') sQuake.value = mp.quake;
+                setInfraProfile(mp.infra || 'NONE', typeof mp.infraDist === 'number' ? mp.infraDist : 18.0);
+
+                // 対応するプリセットボタンがあればアクティブ表示を同期
+                const presetBtns = document.querySelectorAll('.region-preset-btn');
+                presetBtns.forEach((b) => {
+                    const p = presets[b.dataset.region];
+                    const isMatch = p && p.muniKey === muniKey;
+                    b.className = isMatch
+                        ? 'region-preset-btn p-3 rounded-xl border text-left transition bg-sky-500/20 border-sky-400 text-white'
+                        : 'region-preset-btn p-3 rounded-xl border text-left transition bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200';
+                });
+            }
+
             const infraBtns = document.querySelectorAll('.infra-btn');
             const infraActiveClasses = {
                 NONE: 'bg-emerald-500/15 border-emerald-400 text-white',
@@ -3368,18 +3666,20 @@
                     sInfraDist.value = overrideDist;
                 }
                 const tag = document.getElementById('infraStatusTag');
-                if (type === 'COMBINAT') {
-                    tag.textContent = '🏭 コンビナート近接：地震・津波時のタンク火災/有害ガス/防油堤モニタリング有効';
-                    tag.className = 'text-[11px] font-mono text-amber-300';
-                } else if (type === 'NPP_UPZ') {
-                    tag.textContent = '☢️ 原子力 UPZ圏内：空間放射線量率・風向き・屋内退避/安定ヨウ素剤指示連動';
-                    tag.className = 'text-[11px] font-mono text-purple-300';
-                } else if (type === 'NPP_PAZ') {
-                    tag.textContent = '⚠️ 原子力 PAZ圏内：全面緊急事態前の予防的即時避難・防護スクリーニング対象';
-                    tag.className = 'text-[11px] font-mono text-rose-300';
-                } else {
-                    tag.textContent = '一般市街地・工業施設から離隔（標準評価）';
-                    tag.className = 'text-[11px] font-mono text-slate-400';
+                if (tag) {
+                    if (type === 'COMBINAT') {
+                        tag.textContent = '🏭 コンビナート近接：地震・津波時のタンク火災/有害ガス/防油堤モニタリング有効';
+                        tag.className = 'text-[11px] font-mono text-amber-300';
+                    } else if (type === 'NPP_UPZ') {
+                        tag.textContent = '☢️ 原子力 UPZ圏内：空間放射線量率・風向き・屋内退避/安定ヨウ素剤指示連動';
+                        tag.className = 'text-[11px] font-mono text-purple-300';
+                    } else if (type === 'NPP_PAZ') {
+                        tag.textContent = '⚠️ 原子力 PAZ圏内：全面緊急事態前の予防的即時避難・防護スクリーニング対象';
+                        tag.className = 'text-[11px] font-mono text-rose-300';
+                    } else {
+                        tag.textContent = '一般市街地・工業施設から離隔（標準評価）';
+                        tag.className = 'text-[11px] font-mono text-slate-400';
+                    }
                 }
 
                 infraBtns.forEach((b) => {
@@ -3389,18 +3689,13 @@
                 });
             }
 
-            infraBtns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const t = btn.dataset.infra;
-                    const defaultD = t === 'COMBINAT' ? 1.5 : t === 'NPP_PAZ' ? 3.5 : t === 'NPP_UPZ' ? 12.0 : 22.0;
-                    setInfraProfile(t, defaultD);
-                    updateFloodCalculation();
-                });
-            });
+            function updateExternalMapLinks(lat, lon, areaLabel, shouldPanMap = true) {
+                currentMapLat = Number(lat || 34.49);
+                currentMapLon = Number(lon || 133.946);
+                currentAreaLabel = areaLabel || currentAreaLabel;
 
-            function updateExternalMapLinks(lat, lon, areaLabel) {
-                const safeLat = Number(lat || 34.49).toFixed(4);
-                const safeLon = Number(lon || 133.946).toFixed(4);
+                const safeLat = currentMapLat.toFixed(4);
+                const safeLon = currentMapLon.toFixed(4);
                 const gsiEl = document.getElementById('gsiHazardMapLink');
                 const yahooEl = document.getElementById('yahooRainRadarLink');
                 const coordEl = document.getElementById('externalMapCoordText');
@@ -3412,7 +3707,15 @@
                     yahooEl.href = `https://map.yahoo.co.jp/v3/place?lat=${safeLat}&lon=${safeLon}&zoom=14&mode=map&layer=rain`;
                 }
                 if (coordEl) {
-                    coordEl.textContent = `連動座標: 北緯 ${safeLat}° / 東経 ${safeLon}°（${areaLabel}）`;
+                    coordEl.textContent = `連動座標: 北緯 ${safeLat}° / 東経 ${safeLon}°（${currentAreaLabel}）`;
+                }
+
+                if (floodMap && floodMarker && floodRiskCircle) {
+                    floodMarker.setLatLng([currentMapLat, currentMapLon]);
+                    floodRiskCircle.setLatLng([currentMapLat, currentMapLon]);
+                    if (shouldPanMap) {
+                        floodMap.setView([currentMapLat, currentMapLon], 13, { animate: true });
+                    }
                 }
             }
 
@@ -3550,6 +3853,47 @@
                 if (typeof window.syncFloodEpenToOpenLBOF === 'function') {
                     window.syncFloodEpenToOpenLBOF(ePen);
                 }
+
+                // プリセット選択時は、該当エリアの特性表示（バッジ・助言・タイムライン）を連動反映
+                const activePreset = currentPresetKey ? presets[currentPresetKey] : null;
+                if (activePreset && ePen < 0.72 && estDepth < 0.5 && natechRisk < 0.65) {
+                    if (activePreset.badge) {
+                        badge.textContent = activePreset.badge;
+                    }
+                    if (activePreset.advice) {
+                        advice.textContent = `${activePreset.advice}（推定水深 ${estDepth.toFixed(2)}m / E_pen ${ePen.toFixed(2)}）`;
+                    }
+                    if (Array.isArray(activePreset.steps) && activePreset.steps.length === 3) {
+                        stepsEl.innerHTML = activePreset.steps
+                            .map(st => `<div class="p-2 rounded bg-slate-900/70 text-sky-200">${st}</div>`)
+                            .join('');
+                    }
+                }
+
+                // インタラクティブ地図のピン・リスク円・ポップアップ（地域名＋全パラメータ）を更新
+                if (floodMap && floodMarker && floodRiskCircle) {
+                    const circleColor = ePen >= 0.72 ? '#fb7185' : ePen >= 0.38 ? '#fbbf24' : '#34d399';
+                    floodRiskCircle.setStyle({ color: circleColor, fillColor: circleColor });
+                    floodRiskCircle.setRadius(600 + ePen * 1400);
+
+                    const popupHtml = buildMapPopupHtml(currentAreaLabel, {
+                        elev, dist, rain, tide, drain, quake, infraDist, ePen, estDepth
+                    });
+                    if (!floodMarker.getPopup()) {
+                        floodMarker.bindPopup(popupHtml, { maxWidth: 300, autoClose: false, closeOnClick: false }).openPopup();
+                    } else {
+                        floodMarker.setPopupContent(popupHtml);
+                    }
+                    const mBadge = document.getElementById('mapRiskBadge');
+                    if (mBadge) {
+                        mBadge.textContent = `● E_pen ${ePen.toFixed(2)} / 冠水 ${estDepth.toFixed(2)}m`;
+                        mBadge.className = ePen >= 0.72
+                            ? 'self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            : ePen >= 0.38
+                                ? 'self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                : 'self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                    }
+                }
             }
 
             [sElev, sDist, sRain, sTide, sDrain, sQuake, sInfraDist].forEach((el) => {
@@ -3559,8 +3903,10 @@
             const presetBtns = document.querySelectorAll('.region-preset-btn');
             presetBtns.forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    const p = presets[btn.dataset.region];
+                    const key = btn.dataset.region;
+                    const p = presets[key];
                     if (!p) return;
+                    currentPresetKey = key;
                     sElev.value = p.elev;
                     sDist.value = p.dist;
                     sRain.value = p.rain;
@@ -3569,6 +3915,13 @@
                     sQuake.value = p.quake;
                     setInfraProfile(p.infra || 'NONE', p.infraDist || 18.0);
                     document.getElementById('geoCoordStatus').textContent = `対象エリア: ${p.name}`;
+
+                    if (p.muniKey && municipalityProfiles[p.muniKey]) {
+                        syncDropdownsAndPresetsByKey(p.muniKey, municipalityProfiles[p.muniKey]);
+                    }
+                    if (typeof p.lat === 'number' && typeof p.lon === 'number') {
+                        updateExternalMapLinks(p.lat, p.lon, p.name, true);
+                    }
 
                     presetBtns.forEach((b) => {
                         b.className = b === btn
@@ -3588,12 +3941,19 @@
                 statusEl.textContent = '現在地(GPS)の緯度・経度・標高データを測位中...';
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
-                        const lat = pos.coords.latitude.toFixed(4);
-                        const lon = pos.coords.longitude.toFixed(4);
+                        const lat = Number(pos.coords.latitude.toFixed(4));
+                        const lon = Number(pos.coords.longitude.toFixed(4));
                         const alt = pos.coords.altitude !== null ? Number(pos.coords.altitude.toFixed(1)) : 3.2;
+                        const nearest = findNearestMunicipality(lat, lon);
+                        let areaLabel = `現在地GPS 北緯 ${lat}° / 東経 ${lon}°`;
+                        if (nearest && nearest.distKm <= 35) {
+                            const mp = municipalityProfiles[nearest.key];
+                            areaLabel = `${mp.name} 付近（GPS 北緯 ${lat}° / 東経 ${lon}°）`;
+                            syncDropdownsAndPresetsByKey(nearest.key, mp);
+                        }
                         sElev.value = Math.max(0, Math.min(35, alt));
-                        statusEl.textContent = `📍 実測GPS座標: 北緯 ${lat}° / 東経 ${lon}°（推定標高 ${alt}m を自動反映）`;
-                        updateExternalMapLinks(lat, lon, `現在地GPS 北緯 ${lat}° / 東経 ${lon}°`);
+                        statusEl.textContent = `📍 実測GPS座標: 北緯 ${lat}° / 東経 ${lon}°（推定標高 ${alt}m / ${areaLabel}）`;
+                        updateExternalMapLinks(lat, lon, areaLabel, true);
                         updateFloodCalculation();
                     },
                     () => {
@@ -3602,7 +3962,7 @@
                     { enableHighAccuracy: true, timeout: 8000 }
                 );
             });
-
+            initFloodInteractiveMap();
             updateExternalMapLinks(34.4900, 133.9460, '岡山県 玉野市・宇野港〜三井E&S臨海重工業エリア');
             updateFloodCalculation();
         })();
